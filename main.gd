@@ -95,6 +95,7 @@ var starter := [
 
 func _ready() -> void:
 	UiTheme.apply()
+	_sound_in()
 	var saved := SaveGame.read()
 	SaveGame.hold = false  # a ranch code just loaded (if any) is the ranch now
 	day.hour = float(_arg("hour", "17.2"))
@@ -1086,10 +1087,21 @@ func _shot(shot: String) -> void:
 	rig.snap()
 
 
+## Silence while the engine's logo is still up: every sound comes in softly three seconds after the
+## ranch is on screen. (The Master bus, so the settings' music and sound switches are left alone.)
+func _sound_in() -> void:
+	AudioServer.set_bus_volume_db(0, -80.0)
+	await get_tree().process_frame
+	await get_tree().process_frame  # the first frame of the ranch is drawn: the logo is gone
+	await get_tree().create_timer(3.0, true, false, true).timeout
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
+	tw.tween_method(func(v: float): AudioServer.set_bus_volume_db(0, linear_to_db(v)), 0.001, 1.0, 1.5)
+
+
 func _on_hour(_h: float) -> void:
 	_water_check()
 	var night := Building.window_mat.emission_energy_multiplier / 2.5
-	crickets.volume_db = linear_to_db(maxf(night, 0.001)) - 8.0
+	crickets.volume_db = linear_to_db(maxf(night, 0.001)) - 18.0  # a soft chirp under the night, not over it
 	grass_mat.set_shader_parameter("to_sun", day.light.global_basis.z)
 	# the new season's look fades in over the first quarter of it
 	var s := day.season()
