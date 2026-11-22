@@ -88,11 +88,11 @@ func _ready() -> void:
 		var title := UiTheme.label(inf.name, 27)
 		title.custom_minimum_size = Vector2(230, 0)
 		v.add_child(title)
-		var plus := UiTheme.label("", 21, Color(0.15, 0.4, 0.1))
+		var plus := UiTheme.label("", 21, UiTheme.INK)
 		v.add_child(plus)
 		var b := builder._button(Button.new(), "", _pick.bind(k), "party" if inf.keep else "flower")
 		b.custom_minimum_size = Vector2(230, 80)
-		b.add_theme_font_size_override("font_size", 23)
+		b.add_theme_font_size_override("font_size", UiTheme.px(23))
 		v.add_child(b)
 		_row.add_child(card)
 		_cards[k] = [card, b, plus]
@@ -176,7 +176,7 @@ func _build_name() -> void:
 	var about := UiTheme.label("این اسم رو تابلوی سر در رنچ نوشته می‌شه.", 25, Color(0.32, 0.18, 0.08))
 	col.add_child(about)
 	_name_edit.custom_minimum_size = Vector2(640, 90)
-	_name_edit.add_theme_font_size_override("font_size", 36)
+	_name_edit.add_theme_font_size_override("font_size", UiTheme.px(36))
 	_name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_edit.max_length = 22
 	_name_edit.placeholder_text = "مثلاً رنچ ستاره"
@@ -259,7 +259,7 @@ func _build_paint() -> void:
 		v.add_child(sw)
 		var b := builder._button(Button.new(), Building.PAINTS[i][0], _repaint.bind(i), "")
 		b.custom_minimum_size = Vector2(150, 76)
-		b.add_theme_font_size_override("font_size", 24)
+		b.add_theme_font_size_override("font_size", UiTheme.px(24))
 		v.add_child(b)
 		grid.add_child(v)
 		_paint_btns.push_front(b)

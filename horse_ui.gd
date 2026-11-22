@@ -78,7 +78,7 @@ func _row(h: Dictionary) -> HBoxContainer:
 			horses.sell(h)
 			_rebuild()), "market")
 	b.custom_minimum_size = Vector2(250, 80)
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_size_override("font_size", UiTheme.px(22))
 	row.add_child(b)
 	var what := ("مادیان" if h.female else "نریون") if horses.grown(h) else ("کره‌اسب ماده" if h.female else "کره‌اسب نر")
 	var age := "" if horses.grown(h) else "، %s روز دیگه بزرگ می‌شه" % UiTheme.fa(ceili(Horses.ADULT - h.age))

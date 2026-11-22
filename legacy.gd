@@ -174,7 +174,7 @@ func _offer(story: String) -> void:
 		var t: Array = TRAITS[id]
 		var b := builder._button(Button.new(), "%s\n%s" % [t[0], t[1]], _pick.bind(id), "")
 		b.custom_minimum_size = Vector2(340, 150)
-		b.add_theme_font_size_override("font_size", 23)
+		b.add_theme_font_size_override("font_size", UiTheme.px(23))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_row.add_child(b)
 	_panel.visible = true
@@ -214,7 +214,7 @@ func _fill_wall() -> void:
 	_line("نسل %s: %s، از سال %s تا الان. تا نسل بعد %s سال مونده." % [UiTheme.fa(gen), "«%s»" % head if head != "" else "خودت (بنیان‌گذار رنچ)",
 		UiTheme.fa(GENERATION * (gen - 1) + 1), UiTheme.fa(maxi(1, next))], 26, UiTheme.INK)
 	var knacks := traits.keys().map(func(k): return "%s%s" % [TRAITS[k][0], " ×%s" % UiTheme.fa(traits[k]) if traits[k] > 1 else ""])
-	_line("ارثیه‌های خونواده: " + ("، ".join(knacks) if not knacks.is_empty() else "هنوز هیچی؛ هر نسل که عوض بشه یکی اضافه می‌شه"), 23, Color(0.15, 0.4, 0.1))
+	_line("ارثیه‌های خونواده: " + ("، ".join(knacks) if not knacks.is_empty() else "هنوز هیچی؛ هر نسل که عوض بشه یکی اضافه می‌شه"), 23, UiTheme.INK)
 	for i in range(family.size() - 1, -1, -1):
 		var f: Dictionary = family[i]
 		_line("نسل %s: %s، سال %s تا %s.  پول %s%s دلار، گله‌ی %s تایی، %s امتیاز شهرت.  ارثیه‌ای که گذاشت: %s" % [UiTheme.fa(int(f.g)),

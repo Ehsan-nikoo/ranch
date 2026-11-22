@@ -61,7 +61,7 @@ func _ready() -> void:
 	_button.icon = load("res://ui/icons/gift.png")
 	_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_button.custom_minimum_size = Vector2(240, 104)  # as wide as «تنظیمات» above it
-	_button.add_theme_font_size_override("font_size", 26)
+	_button.add_theme_font_size_override("font_size", UiTheme.px(26))
 	_button.position = Vector2(12, 118)  # under the settings button
 	_button.pressed.connect(toggle)
 	add_child(_button)
@@ -91,7 +91,7 @@ func _ready() -> void:
 	close.icon = load("res://ui/icons/cancel.png")
 	close.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	close.custom_minimum_size = Vector2(190, 96)
-	close.add_theme_font_size_override("font_size", 26)
+	close.add_theme_font_size_override("font_size", UiTheme.px(26))
 	close.pressed.connect(toggle)
 	col.add_child(UiTheme.header("کارهای امروز", close))
 	col.add_child(UiTheme.label("جایزه‌ی هر روز: هر روز پشت هم که سر بزنی، بیشتر می‌شه", 25))
@@ -102,7 +102,7 @@ func _ready() -> void:
 	_claim.icon = load("res://ui/icons/gift.png")
 	_claim.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_claim.custom_minimum_size = Vector2(420, 96)
-	_claim.add_theme_font_size_override("font_size", 26)
+	_claim.add_theme_font_size_override("font_size", UiTheme.px(26))
 	_claim.pressed.connect(claim)
 	var mid := CenterContainer.new()
 	mid.add_child(_claim)
@@ -252,7 +252,7 @@ func _refresh() -> void:
 		var line := "%s  %s" % ["✓" if done else "○", text(j)]
 		if not done and j[3] > 1:
 			line += "  (%s از %s)" % [UiTheme.fa(mini(got.get(j[2], 0), j[3])), UiTheme.fa(j[3])]
-		_list.add_child(UiTheme.label(line, 24, Color(0.15, 0.4, 0.1) if done else UiTheme.INK))
+		_list.add_child(UiTheme.label(line, 24))
 	_bonus.text = "هر سه تا انجام شد!" if bonus_paid else "هر سه تا رو انجام بدی، %s دلار جایزه‌ی اضافه" % UiTheme.fa(BONUS)
 
 

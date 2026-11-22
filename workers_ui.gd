@@ -47,7 +47,7 @@ func _row(w: Dictionary, label: String, cb: Callable, icon: String, enabled: boo
 	row.add_theme_constant_override("separation", 16)
 	var b := builder._button(Button.new(), label, cb, icon)
 	b.custom_minimum_size = Vector2(250, 84)
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_size_override("font_size", UiTheme.px(22))
 	b.disabled = not enabled
 	row.add_child(b)
 	var info: String = Workers.SKILL_INFO[w.skill]

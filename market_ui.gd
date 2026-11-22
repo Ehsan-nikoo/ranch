@@ -83,7 +83,7 @@ func _due_text(due: int) -> String:
 
 func _small(b: Button) -> Button:
 	b.custom_minimum_size = Vector2(150, 84)
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_size_override("font_size", UiTheme.px(22))
 	return b
 
 

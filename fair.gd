@@ -191,7 +191,7 @@ func _ready() -> void:
 	var go := Button.new()
 	go.text = "تند برو!"
 	go.custom_minimum_size = Vector2(420, 110)
-	go.add_theme_font_size_override("font_size", 36)
+	go.add_theme_font_size_override("font_size", UiTheme.px(36))
 	go.button_down.connect(func(): hold = true)
 	go.button_up.connect(func(): hold = false)
 	_pads.add_child(go)

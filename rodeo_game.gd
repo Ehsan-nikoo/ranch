@@ -143,7 +143,7 @@ func _pad(text: String, dir: int) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(260, 120)
-	b.add_theme_font_size_override("font_size", 36)
+	b.add_theme_font_size_override("font_size", UiTheme.px(36))
 	b.button_down.connect(func(): hold = dir)
 	b.button_up.connect(func(): if hold == dir: hold = 0)
 	return b

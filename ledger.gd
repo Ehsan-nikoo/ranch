@@ -68,10 +68,10 @@ func _refresh() -> void:
 		var v: int = sums[k]
 		net += v
 		_grid.add_child(UiTheme.label(UiTheme.fa(-v) if v < 0 else "", 24, Color(0.55, 0.1, 0.05)))
-		_grid.add_child(UiTheme.label(UiTheme.fa(v) if v > 0 else "", 24, Color(0.15, 0.4, 0.1)))
+		_grid.add_child(UiTheme.label(UiTheme.fa(v) if v > 0 else "", 24, UiTheme.INK))
 		_grid.add_child(UiTheme.label(KINDS[k], 24))
 	_total.text = "حساب این هفته:  %s%s دلار" % [UiTheme.fa(absi(net)), "+" if net >= 0 else "-"]
-	_total.add_theme_color_override("font_color", Color(0.15, 0.4, 0.1) if net >= 0 else Color(0.55, 0.1, 0.05))
+	_total.add_theme_color_override("font_color", UiTheme.INK if net >= 0 else Color(0.55, 0.1, 0.05))
 
 
 func to_save() -> Array:

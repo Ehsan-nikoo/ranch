@@ -682,7 +682,7 @@ func _ready() -> void:
 	buy.offset_right = -12
 	buy.offset_top = 104
 	buy.custom_minimum_size = Vector2(200, 84)
-	buy.add_theme_font_size_override("font_size", 24)
+	buy.add_theme_font_size_override("font_size", UiTheme.px(24))
 	builder.add_child(buy)
 	builder.move_child(buy, 0)  # under the build board when that's open
 	building_ui.boards.shop = shop

@@ -142,7 +142,7 @@ func _ready() -> void:
 	_button.icon = load("res://ui/icons/party.png")
 	_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_button.custom_minimum_size = Vector2(240, 104)
-	_button.add_theme_font_size_override("font_size", 26)
+	_button.add_theme_font_size_override("font_size", UiTheme.px(26))
 	_button.position = Vector2(12, 232)  # under «امروز»
 	_button.pressed.connect(toggle)
 	add_child(_button)

@@ -272,7 +272,7 @@ func _rebuild() -> void:
 		var b := builder._button(Button.new(), "جایزه رو گرفتی ✓" if done else "جایزه: %s دلار" % UiTheme.fa(r[2]), claim.bind(r), "gift")
 		b.disabled = done or not full(r[0])
 		b.custom_minimum_size = Vector2(280, 76)
-		b.add_theme_font_size_override("font_size", 22)
+		b.add_theme_font_size_override("font_size", UiTheme.px(22))
 		head.add_child(b)
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL

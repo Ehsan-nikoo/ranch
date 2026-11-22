@@ -74,7 +74,7 @@ func _small(t: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = t
 	b.custom_minimum_size = Vector2(104, 90)
-	b.add_theme_font_size_override("font_size", 40)
+	b.add_theme_font_size_override("font_size", UiTheme.px(40))
 	b.pressed.connect(cb)
 	return b
 

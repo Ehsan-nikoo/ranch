@@ -103,7 +103,7 @@ func _refresh() -> void:
 			if i == _pick:
 				b.modulate = Color(1.0, 0.85, 0.5)  # the plot waiting for the yes
 			b.custom_minimum_size = Vector2(200, 92)
-			b.add_theme_font_size_override("font_size", 20)
+			b.add_theme_font_size_override("font_size", UiTheme.px(20))
 			b.disabled = builder.money < land.price()
 			_grid.add_child(b)
 		else:

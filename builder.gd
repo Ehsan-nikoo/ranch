@@ -120,7 +120,7 @@ func _button(b: Button, text: String, cb: Callable, icon: String) -> Button:
 	b.icon = load("res://ui/icons/%s.png" % icon) if icon != "" else null
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT  # Persian reads right to left
 	b.custom_minimum_size = Vector2(190, 104)
-	b.add_theme_font_size_override("font_size", 26)
+	b.add_theme_font_size_override("font_size", UiTheme.px(26))
 	b.pressed.connect(cb)
 	return b
 
@@ -200,7 +200,7 @@ func bar_button(text: String, cb: Callable, icon: String) -> Button:
 			_toggle_manage()
 		cb.call(), icon)
 	b.custom_minimum_size = Vector2(320, 120)
-	b.add_theme_font_size_override("font_size", 28)
+	b.add_theme_font_size_override("font_size", UiTheme.px(28))
 	bar[text] = b
 	_arrange()
 	return b

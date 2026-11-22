@@ -48,7 +48,7 @@ func _ready() -> void:
 		v.add_theme_constant_override("separation", 6)
 		v.custom_minimum_size = Vector2(230, 0)
 		card.add_child(v)
-		v.add_child(UiTheme.label(p[3] if p[3] != "" else " ", 22, Color(0.15, 0.4, 0.1)))
+		v.add_child(UiTheme.label(p[3] if p[3] != "" else " ", 22, UiTheme.INK))
 		var pic := TextureRect.new()
 		pic.texture = load("res://ui/icons/coins.png")
 		pic.custom_minimum_size = Vector2(0, 70 + 12 * i)
@@ -56,10 +56,10 @@ func _ready() -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		v.add_child(pic)
 		v.add_child(UiTheme.label("%s دلار" % group(p[0] + p[1]), 30))
-		v.add_child(UiTheme.label("با %s دلار هدیه" % group(p[1]) if p[1] > 0 else " ", 20, Color(0.15, 0.4, 0.1)))
+		v.add_child(UiTheme.label("با %s دلار هدیه" % group(p[1]) if p[1] > 0 else " ", 20, UiTheme.INK))
 		var b := builder._button(Button.new(), "%s تومن" % group(p[2]), _buy.bind(i), "")
 		b.custom_minimum_size = Vector2(220, 90)
-		b.add_theme_font_size_override("font_size", 24)
+		b.add_theme_font_size_override("font_size", UiTheme.px(24))
 		v.add_child(b)
 		row.add_child(card)
 	_say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

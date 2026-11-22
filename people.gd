@@ -378,7 +378,7 @@ func _rebuild() -> void:
 		v.add_child(UiTheme.label(p.role, 20, Color(0.32, 0.18, 0.08)))
 		v.add_child(UiTheme.label(hearts_text(hearts[id]), 28, Color(0.7, 0.12, 0.1)))
 		var pk := perk(id)
-		var perk_l := UiTheme.label(("کمکش: " + p.perk[pk - 1]) if pk > 0 else "با ۳ قلب: " + p.perk[0], 19, Color(0.15, 0.4, 0.1) if pk > 0 else Color(0.32, 0.18, 0.08))
+		var perk_l := UiTheme.label(("کمکش: " + p.perk[pk - 1]) if pk > 0 else "با ۳ قلب: " + p.perk[0], 19, UiTheme.INK if pk > 0 else Color(0.32, 0.18, 0.08))
 		perk_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		perk_l.custom_minimum_size = Vector2(250, 48)
 		v.add_child(perk_l)
@@ -396,13 +396,13 @@ func _rebuild() -> void:
 		var talk := builder._button(Button.new(), "حرف زدیم" if int(chatted.get(id, -1)) == day.day else "حرف بزن", chat.bind(id), "")
 		talk.disabled = int(chatted.get(id, -1)) == day.day
 		talk.custom_minimum_size = Vector2(250, 64)
-		talk.add_theme_font_size_override("font_size", 22)
+		talk.add_theme_font_size_override("font_size", UiTheme.px(22))
 		v.add_child(talk)
 		if not j.is_empty() and j.kind in ["money", "give_hay"]:
 			var g := builder._button(Button.new(), "بده  %s %s" % [UiTheme.fa(j.n), "دلار" if j.kind == "money" else "بسته یونجه"], give.bind(id), "gift")
 			g.disabled = not can_give(j)
 			g.custom_minimum_size = Vector2(250, 64)
-			g.add_theme_font_size_override("font_size", 22)
+			g.add_theme_font_size_override("font_size", UiTheme.px(22))
 			v.add_child(g)
 		_row.add_child(card)
 

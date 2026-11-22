@@ -68,12 +68,12 @@ func _ready() -> void:
 	_dev.visible = false
 	add_child(_dev)
 	_label.position = Vector2(412, 36)
-	_label.add_theme_font_size_override("font_size", 18)
+	_label.add_theme_font_size_override("font_size", UiTheme.px(18))
 	_label.add_theme_constant_override("outline_size", 6)
 	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_dev.add_child(_label)
 	_speed_btn.custom_minimum_size = Vector2(190, 84)
-	_speed_btn.add_theme_font_size_override("font_size", 24)
+	_speed_btn.add_theme_font_size_override("font_size", UiTheme.px(24))
 	_speed_btn.position = Vector2(212, 8)
 	_speed_btn.pressed.connect(func(): _set_speed(_speed + 1))
 	_dev.add_child(_speed_btn)
@@ -102,7 +102,7 @@ func _button(text: String, cb: Callable, icon: String) -> Button:
 	b.icon = load("res://ui/icons/%s.png" % icon) if icon != "" else null
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.custom_minimum_size = Vector2(190, 104)
-	b.add_theme_font_size_override("font_size", 26)
+	b.add_theme_font_size_override("font_size", UiTheme.px(26))
 	b.pressed.connect(cb)
 	return b
 
@@ -118,7 +118,7 @@ func _choice_row(col: VBoxContainer, title: String, names: Array, pick: Callable
 		var b := Button.new()
 		b.text = names[i]
 		b.custom_minimum_size = Vector2(180, 80)
-		b.add_theme_font_size_override("font_size", 26)
+		b.add_theme_font_size_override("font_size", UiTheme.px(26))
 		b.pressed.connect(pick.bind(i))
 		row.add_child(b)
 		btns.push_front(b)
@@ -132,18 +132,13 @@ func _choice_row(col: VBoxContainer, title: String, names: Array, pick: Callable
 	return btns
 
 
-## The picked choice stands out: bright with a tick; the others fade back.
+## The picked choice stands out: bright with a tick, in the look's own ink; the others fade back.
 static func _mark(btns: Array[Button], picked: int) -> void:
 	for i in btns.size():
 		var b := btns[i]
 		var on := i == picked
 		b.text = ("✓ " if on else "") + b.text.trim_prefix("✓ ")
 		b.modulate = Color.WHITE if on else Color(1, 1, 1, 0.5)
-		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			if on:
-				b.add_theme_color_override(c, UiTheme.skin.on)
-			else:
-				b.remove_theme_color_override(c)
 
 
 func _build_board() -> void:
@@ -179,7 +174,7 @@ func _build_board() -> void:
 	for b in [["برگردوندن از کد", _import, "rotate"], ["کپی کد رنچ", _export, "place"]]:
 		var btn := _button(b[0], b[1], b[2])
 		btn.custom_minimum_size = Vector2(260, 80)
-		btn.add_theme_font_size_override("font_size", 24)
+		btn.add_theme_font_size_override("font_size", UiTheme.px(24))
 		row.add_child(btn)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL

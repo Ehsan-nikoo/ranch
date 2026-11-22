@@ -4,21 +4,21 @@ class_name UiTheme
 
 ## Each look: its name in the settings, button art and its 9-slice margins (left, top, right,
 ## bottom), the text inset on a button (sides, top/bottom), board art, its slice margin and text
-## inset (sides, top, bottom), the ink on boards, the ink on buttons and planks, that ink's outline,
-## and the ink of a picked choice in the settings.
+## inset (sides, top, bottom), the ink on boards, the ink on buttons and planks and that ink's outline
+## (a picked choice in the settings keeps that ink too: its tick and full brightness mark it).
 const SKINS := {
 	"saddle": {name = "چرم زین", button = "res://ui/skins/saddle/button.png", bslice = [34, 30, 34, 30], bpad = [44, 20],
 		panel = "res://ui/skins/saddle/panel.png", pslice = 80, ppad = [72, 64, 66],
-		ink = Color(0.2, 0.1, 0.04), text = Color(0.97, 0.89, 0.72), outline = Color(0.12, 0.05, 0.02, 0.7), on = Color(0.72, 1.0, 0.45)},
+		ink = Color(0.2, 0.1, 0.04), text = Color(0.97, 0.89, 0.72), outline = Color(0.12, 0.05, 0.02, 0.7)},
 	"poster": {name = "اعلامیه", button = "res://ui/skins/poster/button.png", bslice = [32, 30, 32, 30], bpad = [44, 20],
 		panel = "res://ui/skins/poster/panel.png", pslice = 90, ppad = [72, 64, 66],
-		ink = Color(0.17, 0.1, 0.05), text = Color(0.96, 0.88, 0.7), outline = Color(0.1, 0.05, 0.02, 0.7), on = Color(0.72, 1.0, 0.45)},
+		ink = Color(0.17, 0.1, 0.05), text = Color(0.96, 0.88, 0.7), outline = Color(0.1, 0.05, 0.02, 0.7)},
 	"barn": {name = "انبار کهنه", button = "res://ui/skins/barn/button.png", bslice = [34, 30, 34, 30], bpad = [42, 20],
 		panel = "res://ui/skins/barn/panel.png", pslice = 112, ppad = [68, 60, 62],
-		ink = Color(0.15, 0.09, 0.05), text = Color(0.15, 0.09, 0.05), outline = Color(1.0, 0.92, 0.8, 0.3), on = Color(0.08, 0.34, 0.04)},
+		ink = Color(0.15, 0.09, 0.05), text = Color(0.15, 0.09, 0.05), outline = Color(1.0, 0.92, 0.8, 0.3)},
 	"rope": {name = "طناب", button = "res://ui/skins/rope/button.png", bslice = [32, 32, 32, 32], bpad = [44, 22],
 		panel = "res://ui/skins/rope/panel.png", pslice = 84, ppad = [68, 60, 62],
-		ink = Color(0.2, 0.1, 0.04), text = Color(0.2, 0.1, 0.04), outline = Color(1.0, 0.88, 0.7, 0.3), on = Color(0.08, 0.34, 0.04)},
+		ink = Color(0.2, 0.1, 0.04), text = Color(0.2, 0.1, 0.04), outline = Color(1.0, 0.88, 0.7, 0.3)},
 }
 const LOOK := "saddle"   # a new game's look
 static var look := ""    # the look in use; kept while the scene reloads for a new one
@@ -106,6 +106,13 @@ static func fa(n: Variant) -> String:
 
 
 static var INK := Color(0.24, 0.12, 0.05)
+const TEXT_SCALE := 1.12  # every text in the game a little bigger than the sizes written in the code
+
+
+## A font size as written in the code, grown by TEXT_SCALE.
+static func px(size: int) -> int:
+	return roundi(size * TEXT_SCALE)
+
 static var ON_PLANK := INK  # text on buttons and planks
 
 
@@ -116,7 +123,7 @@ static func label(text: String, size: int, color := Color.TRANSPARENT) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", px(size))
 	l.add_theme_color_override("font_color", color)
 	return l
 
@@ -130,7 +137,7 @@ static func plank(size: int, anchor: int) -> PanelContainer:
 	var l := label("", size, ON_PLANK)
 	l.add_theme_color_override("font_outline_color", skin.outline)
 	l.add_theme_constant_override("outline_size", 3)
-	l.add_theme_constant_override("line_spacing", -int(size * 0.35))  # Vazirmatn's tall line gap looks loose on a plank
+	l.add_theme_constant_override("line_spacing", -int(px(size) * 0.35))  # Vazirmatn's tall line gap looks loose on a plank
 	p.add_child(l)
 	p.set_anchors_preset(anchor)
 	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN if anchor == Control.PRESET_TOP_RIGHT else Control.GROW_DIRECTION_BOTH
@@ -172,7 +179,6 @@ static func restyle(name: String) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var plank_tex: Texture2D = load(was.button)
 	var board_tex: Texture2D = load(was.panel)
-	var on_keys := ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]
 	var on_plank := {}  # labels on a plank: their ink is the buttons' ink, not the boards'
 	for n in tree.root.find_children("*", "Control", true, false):
 		var c := n as Control
@@ -188,9 +194,6 @@ static func restyle(name: String) -> void:
 				c.add_theme_stylebox_override("panel", _board_box())
 		if c is Label and not on_plank.has(c):
 			_swap_color(c, "font_color", was.ink, skin.ink)
-		if c is Button:
-			for k in on_keys:
-				_swap_color(c, k, was.on, skin.on)
 		c.queue_redraw()
 	tree.root.propagate_notification(Control.NOTIFICATION_THEME_CHANGED)
 
@@ -255,7 +258,7 @@ static func confirm(text: String, yes: String, icon: String, on_yes: Callable) -
 		btn.icon = load("res://ui/icons/%s.png" % b[2])
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		btn.custom_minimum_size = Vector2(250, 96)
-		btn.add_theme_font_size_override("font_size", 26)
+		btn.add_theme_font_size_override("font_size", px(26))
 		row.add_child(btn)  # the yes on the left, «نه» on the right where the eye starts
 	ok.disabled = true
 	ok.pressed.connect(func():

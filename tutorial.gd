@@ -73,7 +73,7 @@ func _ready() -> void:
 	for b in [["باشه", _next, "place"], ["دیگه نشون نده", _skip, "cancel"]]:
 		var btn: Button = builder._button(Button.new(), b[0], b[1], b[2])
 		btn.custom_minimum_size = Vector2(240, 70)
-		btn.add_theme_font_size_override("font_size", 22)
+		btn.add_theme_font_size_override("font_size", UiTheme.px(22))
 		row.add_child(btn)
 	col.add_child(row)
 	add_child(_box)

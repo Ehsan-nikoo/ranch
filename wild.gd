@@ -197,7 +197,7 @@ func _ready() -> void:
 	_gallop.button_up.connect(func(): hold = false)
 	for b in [_throw, _gallop]:  # gallop on the right, under the thumb
 		b.custom_minimum_size = Vector2(300, 120)
-		b.add_theme_font_size_override("font_size", 34)
+		b.add_theme_font_size_override("font_size", UiTheme.px(34))
 		_pads.add_child(b)
 	col.add_child(_pads)
 	_row.add_theme_constant_override("separation", 16)
