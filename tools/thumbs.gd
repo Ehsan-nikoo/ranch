@@ -7,7 +7,8 @@ extends Node
 var LIST := [["barn", Barn, 40.0, 3.5], ["house", RanchHouse, 26.0, 2.0], ["silo", Silo, 34.0, 6.5], ["windmill", Windmill, 29.0, 5.0], ["cow", null, 7.5, 0.8],
 	["stable", HorseStable, 36.0, 2.2], ["smithy", Blacksmith, 28.0, 2.2], ["rodeo", RodeoArena, 44.0, 1.0],
 	["pond", Pond, 22.0, 0.0], ["hay", HayShed, 34.0, 2.5], ["kennel", Kennel, 20.0, 0.6], ["tower", Watchtower, 26.0, 4.5],
-	["feedlot", Feedlot, 32.0, 1.0], ["vet", VetClinic, 26.0, 2.0], ["saloon", Saloon, 30.0, 3.0], ["train", Station, 46.0, 2.0], ["corral", Corral, 34.0, 0.8]]
+	["feedlot", Feedlot, 32.0, 1.0], ["vet", VetClinic, 26.0, 2.0], ["saloon", Saloon, 30.0, 3.0], ["train", Station, 46.0, 2.0], ["corral", Corral, 34.0, 0.8],
+	["field", Field, 27.0, 0.5], ["cheese", Creamery, 19.0, 1.8], ["leather", Tannery, 20.0, 1.4]]
 # --only=a,b renders just those
 var ONLY := []
 # decoration pieces: d_<kind>.png (Decor), camera distance and aim height
@@ -74,6 +75,8 @@ func _ready() -> void:
 			f = b._foot()
 		else:
 			b = item[1].new()
+			if b is Field:  # a field shown with its barley coming on
+				b.load_extra([Field.GROWING, 1, 0.8])
 			vp.add_child(b)
 			f = b._foot()
 		var c := Vector3(f.get_center().x, 0, f.get_center().y)

@@ -460,6 +460,7 @@ static func score(c: Dictionary, today: int) -> float:
 	s += 10.0 if c.sick < 0.0 else 0.0
 	s += 5.0 if c.vacc >= today else 0.0
 	s += 10.0 * (1.0 - maxf(c.hunger, c.thirst))
+	s += c.get("horn", 1.0) * 2.5 + (c.get("size", 1.0) - 1.0) * 50.0  # the judges like long horns and a big frame
 	return s
 
 

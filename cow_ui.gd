@@ -111,6 +111,9 @@ func _about(c: Dictionary) -> String:
 		"%s، نژاد %s" % [KINDS[c.kind] if c.kind != Herd.FEEDER else ("گوساله‌ی فروشی" if c.weight < 300.0 else "گاو فروشی"), Herd.BREEDS[c.breed].name],
 		"وزن: %s کیلو%s" % [UiTheme.fa(int(c.weight)), "  (آماده‌ی فروش)" if c.kind == Herd.FEEDER and c.weight >= Herd.READY_KG else ""],
 	]
+	lines.append("قیافه: " + Herd.looks(c) + ("  ★ کمیاب" if Herd.special(c) else ""))
+	if c.get("mom", "") != "":
+		lines.append("مادرش %s%s" % [c.mom, "، پدرش %s" % c.dad if c.get("dad", "") != "" else ""])
 	var mood := []
 	if c.hunger > 0.7:
 		mood.append("گرسنه‌ست")

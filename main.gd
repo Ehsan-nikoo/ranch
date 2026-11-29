@@ -40,6 +40,8 @@ var rival := Rival.new()
 var ledger := Ledger.new()
 var shop := Shop.new()
 var roads := Roads.new()
+var ride := Ride.new()
+var photo := Photo.new()
 var bank := Bank.new()
 var warnings := Warnings.new()
 var daily := Daily.new()
@@ -127,6 +129,12 @@ func _ready() -> void:
 		layout.append_array([[Pond, Vector3(38, 0, -16), 0.0], [HayShed, Vector3(-30, 0, -32), 0.0], [Kennel, Vector3(-40, 0, -10), 0.0],
 			[Watchtower, Vector3(40, 0, 8), 0.0], [Feedlot, Vector3(34, 0, 36), 0.0], [VetClinic, Vector3(-38, 0, 10), 90.0],
 			[Saloon, Vector3(-30, 0, 34), 0.0], [Station, Vector3(14, 0, -40), 180.0], [HorseStable, Vector3(18, 0, 18), 0.0]])
+	if _arg("field", "") != "":  # test: --field=state[,crop,grow] a field in that state (0 bare .. 4 ripe), e.g. --field=3,1,0.6
+		var fv: PackedStringArray = _arg("field", "").split(",")
+		layout.append([Field, Vector3(30, 0, 2), 0.0, 1, [0.0, 0.0, false, [int(fv[0]), int(fv[1]) if fv.size() > 1 else 0, float(fv[2]) if fv.size() > 2 else 0.0]]])
+	if _arg("dairy", "") != "":  # test: a dairy part way through a cheese and a tannery with hides in (--board=Creamery)
+		layout.append([Creamery, Vector3(30, 0, -12), 0.0, int(_arg("dairy", "1")), [0.0, 0.0, false, [10, 2, 1, "cheese", 3.0, -1]]])
+		layout.append([Tannery, Vector3(42, 0, 4), 0.0, int(_arg("dairy", "1")), [0.0, 0.0, false, [3, 2, 1.0]]])
 	for b in layout:
 		var node: Building = b[0].new()
 		node.position = b[1]
@@ -135,6 +143,8 @@ func _ready() -> void:
 		var work: Array = b[4] if b.size() > 4 else []
 		if node is Decor and work.size() > 3:
 			node.kind = str(work[3])
+		elif node.has_method("load_extra") and work.size() > 3:
+			node.load_extra(work[3])
 		add_child(node)
 		builder.occupied.append(node.world_footprint())
 		if work.size() >= 3 and float(work[0]) > 0.0:  # a site that was still going up
@@ -187,6 +197,13 @@ func _ready() -> void:
 			herd.add_cow(herd.free_spot(Vector3(22, 0, 18), 9.0), 480.0, Herd.BREEDER, 1, 3)
 		for i in int(_arg("newborns", "0")):
 			herd.add_cow(herd.free_spot(Vector3(22, 0, 18), 9.0), Herd.BIRTH_KG)
+		if _arg("genes", "") != "":  # test: a row of cows from no horns to very long, small to big (--shot=genes)
+			for i in 6:
+				var c := herd.add_cow(Vector3(14 + i * 3.2, 0, 20), 560.0, Herd.BREEDER, 1, [0, 1, 2, 0, 2, 3][i])
+				c.horn = [0.0, 0.5, 1.0, 1.6, 2.2, 2.4][i]
+				c.size = [0.84, 0.92, 1.0, 1.05, 1.12, 1.18][i]
+				c.yaw = PI * 0.5
+				c.timer = 1e9
 	else:
 		herd.from_save(saved.herd)
 	_audio()
@@ -271,7 +288,7 @@ func _ready() -> void:
 	sfx.day = day
 	sfx.builder = builder
 	sfx.camera = rig.cam
-	sfx.gallop_if = func(): return (wild.is_open() and not wild._over and wild.t >= 0.0) or fair.racing()
+	sfx.gallop_if = func(): return (wild.is_open() and not wild._over and wild.t >= 0.0) or fair.racing() or (ride.is_open() and absf(ride.speed) > 3.0)
 	sfx.crowd_if = func(): return fair.is_open()
 	add_child(sfx)
 	if _arg("crew", "") != "":  # test: one hand of each skill
@@ -694,6 +711,68 @@ func _ready() -> void:
 	roads.save = _save
 	add_child(roads)
 	builder.on_road = roads.open
+	Field.herd = herd
+	Creamery.herd = herd
+	Creamery.builder = builder
+	Creamery.day = day
+	Creamery.notify = herd_ui.notify
+	Tannery.builder = builder
+	Tannery.day = day
+	Tannery.notify = herd_ui.notify
+	herd.sold_head.connect(func(n: int):
+		var t := Tannery.first(self)
+		if t:
+			t.add_hides(n))
+	Field.builder = builder
+	Field.day = day
+	Field.notify = herd_ui.notify
+	ride.rig = rig
+	ride.herd = herd
+	ride.day = day
+	ride.land = land
+	ride.builder = builder
+	ride.horses = horses
+	ride.notify = herd_ui.notify
+	ride.save = _save
+	photo.builder = builder
+	add_child(photo)
+	ride.on_photo = photo.open
+	add_child(ride)
+	ride.from_save(saved.get("ride", {}))
+	builder.bar_button("سواری", ride.open, "horse")
+	builder.bar_button("عکس گرفتن", photo.open, "camera")
+	if _arg("farmtest", "") != "":  # test (with --field=0 --dairy=1 --breeders=4): plough, sow, harvest, milk, cheese, sell; prints each step
+		(func():
+			var fl: Field = get_children().filter(func(n): return n is Field)[0]
+			var cr: Creamery = get_children().filter(func(n): return n is Creamery)[0]
+			var tn: Tannery = get_children().filter(func(n): return n is Tannery)[0]
+			fl.plow()
+			await get_tree().create_timer(4.0).timeout
+			print("FARM plowed state=", fl.state)
+			fl.sow(0)
+			fl.grow = 0.995
+			await get_tree().create_timer(3.0).timeout
+			var hay0 := herd.hay
+			print("FARM ripe state=", fl.state, " ", fl.harvest(), " hay ", hay0, "->", herd.hay)
+			print("FARM milk ", cr.do_milk(), " tank ", cr.milk)
+			cr.make("butter")
+			await get_tree().create_timer(4.0).timeout
+			print("FARM butter ", cr.butter, " ", cr.sell_all())
+			herd.sell(2, 0.0)
+			await get_tree().create_timer(5.0).timeout
+			print("FARM hides ", tn.hides, " leather ", tn.leather, " ", tn.sell_all())
+			_save()
+			print("FARM saved field ", fl.extra(), " creamery ", cr.extra())).call_deferred()
+	if _arg("photo", "") != "":  # test: --photo=1 photo mode open; --photo=shoot and a picture taken a second in
+		photo.call_deferred("open")
+		if _arg("photo", "") == "shoot":
+			get_tree().create_timer(1.0).timeout.connect(photo.shoot)
+	if _arg("ride", "") != "":  # test: --ride=1 in the saddle; --ride=go galloping ahead, turning a little
+		ride.call_deferred("open")
+		if _arg("ride", "") == "go":
+			(func():
+				ride._stick = Vector2(0.25, -1.0)
+				ride._gallop_touch = -1).call_deferred()
 	if _arg("road", "") != "":  # test: --road=1 a road drawn by "finger" from the barn to the gate, drawing mode on
 		roads.paint(Vector3(-6, 0, 30), Vector3(-20, 0, 14), true)
 		roads.paint(Vector3(-20, 0, 14), Vector3(-24, 0, -10), true)
@@ -1022,6 +1101,10 @@ func _shot(shot: String) -> void:
 			rig.target = Vector3(-11, 0, 26)
 			rig.dist = 16.0
 			rig.yaw = 1.1
+		"genes":
+			rig.target = Vector3(22, 0, 20)
+			rig.dist = 15.0
+			rig.yaw = 0.0
 		"herd":
 			rig.target = Vector3(20, 0, 16)
 			rig.dist = 20.0
@@ -1194,7 +1277,9 @@ func _state() -> Dictionary:
 			buildings.append([n.get_script().resource_path, n.position.x, n.position.z, n.rotation_degrees.y, n.level, n.work_left, n.work_total, n.upgrading])
 			if n is Decor:
 				buildings[-1].append(n.kind)
-	return {saved_at = Time.get_unix_time_from_system(), yard = 2, money = builder.money, manor_box = Manor.box, roads = roads.to_save(), decor = {name = Decor.ranch_name, paint = Building.wall_paint}, day = day.day, hour = day.hour, buildings = buildings, herd = herd.to_save(), market = market.to_save(), workers = workers.to_save(), progress = progress.to_save(), events = events.to_save(), weather = weather.to_save(), rival = rival.to_save(), ledger = ledger.to_save(), drive = drive.to_save(), delivery = delivery.to_save(), land = land.to_save(), goals = goals.to_save(), legacy = legacy.to_save(), horses = horses.to_save(), fair = fair.to_save(), festivals = festivals.to_save(), surprises = surprises.to_save(), wild = wild.to_save(), people = people.to_save(), league = league.to_save(), collection = collection.to_save(), bank = bank.to_save(), daily = daily.to_save(), away = away.to_save(), tutorial = tutorial.step if tutorial else 99}
+			elif n.has_method("extra"):  # what's going on inside: a field's crop, a dairy's stock
+				buildings[-1].append(n.extra())
+	return {saved_at = Time.get_unix_time_from_system(), yard = 2, money = builder.money, manor_box = Manor.box, roads = roads.to_save(), ride = ride.to_save(), decor = {name = Decor.ranch_name, paint = Building.wall_paint}, day = day.day, hour = day.hour, buildings = buildings, herd = herd.to_save(), market = market.to_save(), workers = workers.to_save(), progress = progress.to_save(), events = events.to_save(), weather = weather.to_save(), rival = rival.to_save(), ledger = ledger.to_save(), drive = drive.to_save(), delivery = delivery.to_save(), land = land.to_save(), goals = goals.to_save(), legacy = legacy.to_save(), horses = horses.to_save(), fair = fair.to_save(), festivals = festivals.to_save(), surprises = surprises.to_save(), wild = wild.to_save(), people = people.to_save(), league = league.to_save(), collection = collection.to_save(), bank = bank.to_save(), daily = daily.to_save(), away = away.to_save(), tutorial = tutorial.step if tutorial else 99}
 
 
 # ---------- ground & grass ----------

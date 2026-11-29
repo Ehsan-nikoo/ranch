@@ -31,6 +31,7 @@ var _row := HFlowContainer.new()  # buttons wrap to a second line instead of run
 var _down := Vector2.INF
 var _busy := false
 var _tick := 0.0
+var _inside := -1          # what was going on inside at the last refresh (a field's state): a change redraws the buttons
 
 
 func _ready() -> void:
@@ -73,7 +74,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
 		return
 	if e.pressed:
-		_down = e.position
+		_down = e.position if not Ride.on else Vector2.INF  # in the saddle a tap is for the reins
 		return
 	if _down == Vector2.INF or e.position.distance_to(_down) > TAP or builder.ghost != null:
 		_down = Vector2.INF
@@ -140,7 +141,7 @@ func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = 0.5
-		if _busy != (_b.work_left > 0.0):  # the work just finished: the full board now
+		if _busy != (_b.work_left > 0.0) or _inside != _inside_of(_b):  # the work just finished, or the field moved on: the full board now
 			_refresh()
 		_state.text = _status_all(_b)
 
@@ -159,8 +160,19 @@ func _status_all(b: Building) -> String:
 	return s
 
 
+func _inside_of(b: Building) -> int:
+	if b is Field:
+		return b.state
+	if b is Creamery:
+		return hash([b.milk, b.cheese, b.butter, b.job, b.milked])
+	if b is Tannery:
+		return hash([b.leather, b.hides > 0])
+	return -1
+
+
 func _refresh() -> void:
 	_busy = _b.work_left > 0.0
+	_inside = _inside_of(_b)
 	_state.text = _status_all(_b)
 	for c in _row.get_children():
 		c.queue_free()
@@ -224,6 +236,10 @@ func _status(b: Building) -> String:
 		var full: int = Manor.BOX[lv - 1] * Manor.BOX_DAYS
 		var s := "صندوق: %s دلار%s" % [Shop.group(Manor.box), "  (پره! خالیش کن)" if Manor.box >= full else ""]
 		return s + "\nخونه‌ت اینا رو بهت می‌ده: " + "، ".join(Manor.perks(lv))
+	if b is Field:
+		return b.status() + ("\n" + _hay_line() if b.state in [Field.PLOWED, Field.RIPE] or (b.state == Field.GROWING and b.crop == 0) else "")
+	if b is Creamery or b is Tannery:
+		return b.status()
 	if b is Barn:
 		var sleeping := herd.alive().filter(func(c): return c.get("inside", false) and herd._pens.size() > 0 and c.get("pen", -1) >= 0 and herd._pens[c.pen].distance_to(b.door()) < 0.5).size()
 		return "جای %s گاو برای شب و زمستون؛ الان %s تا توش خوابیدن.\n%s" % [UiTheme.fa(b.shelter_room()), UiTheme.fa(sleeping), _hay_line()]
@@ -281,6 +297,46 @@ func _actions(b: Building) -> Array:
 				if boards.has("family"):
 					boards.family.toggle_wall()],
 			["تزئین رنچ", "flower", _open_board.bind("decor")]]
+	if b is Field:
+		match b.state:
+			Field.BARE:
+				return [["شخم بزن", "field", func():
+					b.plow()
+					_refresh()]]
+			Field.PLOWED:
+				var out := []
+				for i in Field.CROPS.size():
+					var cr: Dictionary = Field.CROPS[i]
+					out.append(["%s بکار  %s دلار" % [cr.name, UiTheme.fa(cr.seed)], "hay" if i == 0 else "field", func():
+						b.sow(i)
+						_refresh(), not b.can_sow() or builder.money < cr.seed])
+				return out
+			Field.RIPE:
+				return [["درو کن", "field", func():
+					var msg: String = b.harvest()
+					if msg != "" and boards.has("herd"):
+						boards.herd.notify(msg)
+					save.call()
+					_refresh()]]
+		return []
+	if b is Creamery:
+		var acts := [["شیر بدوش  (%s قوطی)" % UiTheme.fa(mini(b.milk_today(), b.cap() - b.milk)), "milk", func():
+			b.do_milk()
+			Sfx.at("handbell", b.global_position, -8.0)
+			save.call()
+			_refresh(), not b.can_milk()]]
+		for what in ["cheese", "butter"]:
+			var m: Array = Creamery.MAKE[what]
+			acts.append(["%s درست کن  (%s قوطی شیر)" % [m[0], UiTheme.fa(m[1])], what, func():
+				b.make(what)
+				save.call()
+				_refresh(), not b.can_make(what)])
+		acts.append(["همه رو بفروش  %s+ دلار" % UiTheme.fa(b.worth()), "coins", func():
+			_sold(b.sell_all()), b.worth() <= 0])
+		return acts
+	if b is Tannery:
+		return [["چرم‌ها رو بفروش  %s+ دلار" % UiTheme.fa(b.leather * b.price()), "coins", func():
+			_sold(b.sell_all()), b.leather <= 0]]
 	var price: int = HerdUI.HAY_PRICE[day.season()]
 	if b is Silo or b is HayShed or b is Barn or b is Feedlot:
 		return [["یونجه بخر  %s دلار" % UiTheme.fa(price), "hay", func():
@@ -307,6 +363,14 @@ func _actions(b: Building) -> Array:
 	if b is RodeoArena or b is Watchtower or b is Kennel:
 		return [["رنچ", "star", _open_board.bind("progress")]]
 	return []
+
+
+## A sale made on this board: a notice, the save, the buttons again.
+func _sold(msg: String) -> void:
+	if msg != "" and boards.has("herd"):
+		boards.herd.notify(msg)
+	save.call()
+	_refresh()
 
 
 func _refund(b: Building) -> int:

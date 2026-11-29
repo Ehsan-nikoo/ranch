@@ -632,10 +632,67 @@ def coins(d, k):  # buying dollars: a stack of gold coins with a dollar note beh
     d.line([k(42), k(23), k(42), k(35)], fill=INK, width=k(2))
 
 
+
+def camera(d, k):  # photo mode: an old box camera with a big lens and a flash on top
+    d.rectangle([k(22), k(10), k(34), k(18)], fill=CREAM, outline=INK, width=k(3))
+    d.rounded_rectangle([k(4), k(16), k(60), k(54)], radius=k(6), fill=CREAM, outline=INK, width=k(3))
+    d.ellipse([k(18), k(20), k(46), k(48)], fill=INK)
+    d.ellipse([k(24), k(26), k(40), k(42)], fill=(90, 120, 150, 255), outline=CREAM, width=k(2))
+    d.ellipse([k(48), k(20), k(55), k(27)], fill=(150, 50, 35, 255))
+
+
+def field(d, k):  # a field: furrowed soil with rows of young plants and the sun over it
+    d.polygon([(k(2), k(60)), (k(14), k(30)), (k(50), k(30)), (k(62), k(60))], fill=(150, 100, 60, 255), outline=INK)
+    for i, y in enumerate((36, 44, 53)):
+        x0 = 13 - i * 4
+        d.line([k(x0), k(y), k(64 - x0), k(y)], fill=INK, width=k(2))
+        for x in range(x0 + 4, 64 - x0 - 2, 8):
+            d.line([k(x), k(y), k(x - 2), k(y - 6)], fill=(110, 150, 80, 255), width=k(3))
+            d.line([k(x), k(y), k(x + 3), k(y - 5)], fill=(110, 150, 80, 255), width=k(3))
+    d.ellipse([k(24), k(4), k(40), k(20)], fill=(225, 180, 80, 255), outline=INK, width=k(2))
+
+
+def cheese(d, k):  # the dairy: a wheel of cheese with a wedge cut out, holes on the cut
+    d.ellipse([k(4), k(30), k(60), k(52)], fill=(225, 180, 80, 255), outline=INK, width=k(3))
+    d.rectangle([k(4), k(22), k(60), k(41)], fill=(225, 180, 80, 255))
+    d.line([k(4), k(22), k(4), k(41)], fill=INK, width=k(3))
+    d.line([k(60), k(22), k(60), k(41)], fill=INK, width=k(3))
+    d.ellipse([k(4), k(12), k(60), k(32)], fill=(240, 205, 110, 255), outline=INK, width=k(3))
+    d.polygon([(k(32), k(22)), (k(52), k(14)), (k(60), k(22)), (k(60), k(41))], fill=CREAM, outline=INK)
+    for x, y in ((44, 26), (52, 32), (47, 36)):
+        d.ellipse([k(x), k(y), k(x + 4), k(y + 4)], fill=INK)
+
+
+def butter(d, k):  # butter: a yellow block on a dish with a knife
+    d.ellipse([k(2), k(40), k(62), k(58)], fill=CREAM, outline=INK, width=k(3))
+    shape(d, [(12, 46), (12, 30), (24, 22), (52, 22), (52, 38), (40, 46)], k)
+    d.polygon([(k(12), k(30)), (k(24), k(22)), (k(52), k(22)), (k(40), k(30))], fill=(245, 215, 110, 255), outline=INK)
+    d.rectangle([k(12), k(30), k(40), k(46)], fill=(235, 200, 95, 255), outline=INK, width=k(2))
+    d.line([k(30), k(10), k(48), k(28)], fill=INK, width=k(4))
+
+
+def milk(d, k):  # milking: a tall milk can with a lid and handles
+    shape(d, [(20, 60), (18, 30), (24, 22), (24, 14), (40, 14), (40, 22), (46, 30), (44, 60)], k)
+    d.rectangle([k(22), k(8), k(42), k(14)], fill=CREAM, outline=INK, width=k(3))
+    for y in (36, 50):
+        d.line([k(19), k(y), k(45), k(y)], fill=INK, width=k(2))
+    d.arc([k(10), k(26), k(22), k(38)], 90, 270, fill=INK, width=k(3))
+    d.arc([k(42), k(26), k(54), k(38)], 270, 90, fill=INK, width=k(3))
+
+
+def leather(d, k):  # the tannery: a hide stretched out flat, laced to a frame
+    d.rectangle([k(4), k(4), k(60), k(60)], outline=INK, width=k(3))
+    shape(d, [(14, 12), (24, 16), (32, 10), (40, 16), (50, 12), (52, 26), (46, 34), (52, 46), (48, 54), (36, 50),
+              (32, 56), (28, 50), (16, 54), (12, 46), (18, 34), (12, 26)], k)
+    d.polygon([(k(18), k(18)), (k(46), k(18)), (k(42), k(46)), (k(22), k(46))], fill=(150, 95, 55, 255))
+    for x, y in ((14, 12), (50, 12), (16, 54), (48, 54)):
+        d.line([k(x), k(y), k(4 if x < 32 else 60), k(4 if y < 32 else 60)], fill=INK, width=k(2))
+
+
 if len(sys.argv) == 1:
     button()
     panel()
-for n, f in dict(land=land, market=market, hay=hay, cow=cow, barn=barn, house=house, silo=silo, windmill=windmill, build=build, rotate=rotate, cancel=cancel, place=place, vet=vet, vaccine=vaccine, worker=worker, star=star, stable=stable, smithy=smithy, rodeo=rodeo, pond=pond, kennel=kennel, tower=tower, feedlot=feedlot, saloon=saloon, train=train, corral=corral, horse=horse, gear=gear, arrow=arrow, gift=gift, trophy=trophy, book=book, party=party, flower=flower, brush=brush, sign=sign, people=people, rank=rank, manor=manor, coins=coins, road=road).items():
+for n, f in dict(land=land, market=market, hay=hay, cow=cow, barn=barn, house=house, silo=silo, windmill=windmill, build=build, rotate=rotate, cancel=cancel, place=place, vet=vet, vaccine=vaccine, worker=worker, star=star, stable=stable, smithy=smithy, rodeo=rodeo, pond=pond, kennel=kennel, tower=tower, feedlot=feedlot, saloon=saloon, train=train, corral=corral, horse=horse, gear=gear, arrow=arrow, gift=gift, trophy=trophy, book=book, party=party, flower=flower, brush=brush, sign=sign, people=people, rank=rank, manor=manor, coins=coins, road=road, camera=camera, field=field, cheese=cheese, butter=butter, milk=milk, leather=leather).items():
     if len(sys.argv) > 1 and n not in sys.argv[1:]:
         continue
     icon(n, f)

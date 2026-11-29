@@ -92,6 +92,8 @@ func _ready() -> void:
 	herd.born.connect(func():
 		_births += 1
 		_births_t = 2.0)
+	herd.special_calf.connect(func(mother: String, calf: Dictionary):
+		notify("%s یه گوساله‌ی کمیاب آورد: %s!" % [mother, Herd.looks(calf)]))
 	herd.fell_sick.connect(func():
 		if herd.sick_count() == 1:  # the first one is news; after that the vet board has the count
 			notify("یه گاو مریض شده؛ از «دامداری» دامپزشک رو صدا کن"))

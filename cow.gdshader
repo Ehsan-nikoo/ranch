@@ -1,7 +1,10 @@
 // Herd cattle: one MultiMesh, poses read from a vertex-animation texture baked by tools/cow_bake.gd.
 // Per-instance INSTANCE_CUSTOM:
 //   r = walk cycle 0..1, g = head down 0..1 (graze/drink), or 2 + progress while dying,
-//   b = coat (type in the integer part of b*4, shade in the fraction), a = walk amount 0..1
+//   b = coat (type in the integer part of b*4, shade in the fraction),
+//   a = 1 + horn length * 10 in the integer part (11 = as modelled, 0 = not set: as modelled too),
+//       walk amount 0..1 in the fraction
+// UV2 marks the horns (CowMesh): x = along the horn 0..1, y = the vertex at that horn's root
 shader_type spatial;
 render_mode specular_schlick_ggx;
 
@@ -34,30 +37,45 @@ void sample_clip(ivec2 clip, float t, bool loop, int vid, out vec3 p, out vec3 n
 	n = texelFetch(vat_nrm, texel(clip.x + (k < 0.5 ? f0 : f1), vid), 0).xyz * 2.0 - 1.0;
 }
 
+// the vertex `vid` in this cow's pose: idle, blended toward grazing and walking
+void pose(int vid, float head, float walk, float cycle, out vec3 p, out vec3 n) {
+	if (head >= 1.5) {
+		sample_clip(death_clip, head - 2.0, false, vid, p, n);
+		return;
+	}
+	float t0 = TIME / 3.6 + coat * 7.0;  // idle runs at the clip's own speed, each cow out of step
+	sample_clip(idle_clip, t0, true, vid, p, n);
+	if (head > 0.01) {
+		vec3 gp; vec3 gn;
+		sample_clip(graze_clip, TIME / 4.0 + coat * 3.0, true, vid, gp, gn);
+		p = mix(p, gp, head);
+		n = mix(n, gn, head);
+	}
+	if (walk > 0.01) {
+		vec3 wp; vec3 wn;
+		sample_clip(walk_clip, cycle, true, vid, wp, wn);
+		p = mix(p, wp, walk);
+		n = mix(n, wn, walk);
+	}
+}
+
 void vertex() {
 	coat = INSTANCE_CUSTOM.b;
 	eye = COLOR.r;
-	float walk = INSTANCE_CUSTOM.a;
+	float walk = fract(INSTANCE_CUSTOM.a) / 0.99;
+	float hq = floor(INSTANCE_CUSTOM.a + 0.001);
+	float horn = hq < 0.5 ? 1.0 : (hq - 1.0) / 10.0;
 	float head = INSTANCE_CUSTOM.g;
 	vec3 p;
 	vec3 n;
-	if (head >= 1.5) {
-		sample_clip(death_clip, head - 2.0, false, VERTEX_ID, p, n);
-	} else {
-		float t0 = TIME / 3.6 + coat * 7.0;  // idle runs at the clip's own speed, each cow out of step
-		sample_clip(idle_clip, t0, true, VERTEX_ID, p, n);
-		if (head > 0.01) {
-			vec3 gp; vec3 gn;
-			sample_clip(graze_clip, TIME / 4.0 + coat * 3.0, true, VERTEX_ID, gp, gn);
-			p = mix(p, gp, head);
-			n = mix(n, gn, head);
-		}
-		if (walk > 0.01) {
-			vec3 wp; vec3 wn;
-			sample_clip(walk_clip, INSTANCE_CUSTOM.r, true, VERTEX_ID, wp, wn);
-			p = mix(p, wp, walk);
-			n = mix(n, wn, walk);
-		}
+	pose(VERTEX_ID, head, walk, INSTANCE_CUSTOM.r, p, n);
+	if (UV2.x > 0.0) {  // a horn: grown out from (or drawn back into) its root
+		vec3 rp; vec3 rn;
+		pose(int(UV2.y + 0.5), head, walk, INSTANCE_CUSTOM.r, rp, rn);
+		float w = smoothstep(0.0, 0.25, UV2.x);
+		vec3 d = (p - rp) * mix(1.0, horn, w);
+		d.x *= 1.0 + max(horn - 1.0, 0.0) * 0.9 * w;  // long horns sweep out to the sides
+		p = rp + d;
 	}
 	VERTEX = p;
 	NORMAL = normalize(n);

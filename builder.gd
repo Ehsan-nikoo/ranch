@@ -14,10 +14,13 @@ var CATALOG := [
 	["آبگیر", Pond, 1200, "pond", "برکه‌ی بزرگ برای آب خوردن گاوها. هیچ‌وقت خراب نمی‌شه و تو خشکسالی به دادت می‌رسه."],
 	["انبار یونجه", HayShed, 2200, "hay", "یه انبار بزرگ و سقف‌دار برای ۱۵۰ بسته یونجه. بهار ارزون بخر، زمستون راحت باش."],
 	["آغل", Corral, 600, "corral", "یه محوطه‌ی بزرگ با نرده برای اسب‌ها: روزها توش می‌چرخن و کره‌اسب‌ها زودتر بزرگ می‌شن."],
+	["مزرعه", Field, 1200, "field", "خودت شخم بزن و یونجه یا جو بکار. یونجه می‌ره تو انبار برای زمستون، جو رو می‌فروشی."],
 	["سگدونی", Kennel, 1500, "kennel", "سگ‌های گله کمک می‌کنن: خودت ۱۰ تا و هر کارگر ۵ تا گاو بیشتر. گرگ‌ها هم فرار می‌کنن."],
 	["برج دیده‌بانی", Watchtower, 2500, "tower", "از بالاش دزدها رو از دور می‌بینن. دزد کمتر گاو می‌بره و کلانتر راحت‌تر می‌گیرتشون.", 2],
 	["اصطبل اسب", HorseStable, 4000, "stable", "کابوی‌ها سوار اسب می‌شن و ۱۰ گاو بیشتر رو می‌چرخونن. اینجا اسب هم پرورش می‌دی و می‌فروشی.", 2],
 	["آغل چاق‌کنی", Feedlot, 4500, "feedlot", "گاوهای فروشی ۳۰ درصد زودتر چاق می‌شن، ولی ۲۰ درصد بیشتر علف و یونجه می‌خورن.", 2],
+	["لبنیاتی", Creamery, 3500, "cheese", "هر روز گاوهای مادر رو می‌دوشی و از شیرشون پنیر و کره درست می‌کنی که بفروشی.", 2],
+	["دباغی", Tannery, 3000, "leather", "پوست هر گاوی که می‌فروشی میاد اینجا و چرم می‌شه. چرم رو تو شهر خوب می‌خرن.", 2],
 	["دامپزشکی", VetClinic, 3500, "vet", "دامپزشک تو رنچ می‌مونه: مریض‌ها زودتر خوب می‌شن و دامپزشک و واکسن نصف قیمته.", 2],
 	["آهنگری", Blacksmith, 5000, "smithy", "آهنگر آسیاب‌ها رو سالم نگه می‌داره و خرج هر گاو روزی ۲ دلار کمتر می‌شه.", 3],
 	["کافه", Saloon, 6000, "saloon", "همسایه‌ها و مسافرها میان اینجا. هر فصل پول میاره و رنچت رو معروف‌تر می‌کنه.", 3],
@@ -52,9 +55,9 @@ var _marker_mat := StandardMaterial3D.new()
 var _money: Label
 var _build_btn := Button.new()
 var _menu := HBoxContainer.new()
-# the bottom bar holds just two buttons, right to left the way it's read: building, and the ranch
-# board that opens every other board
-const BAR := ["ساخت", "مدیریت رنچ"]
+# the bottom bar holds just three buttons, right to left the way it's read: building, the ranch
+# board that opens every other board, and riding your own horse
+const BAR := ["ساخت", "مدیریت رنچ", "سواری"]
 # the «مدیریت رنچ» board, three to a row, right to left
 const MANAGE := ["گله", "دامداری", "کارگرها", "بازار", "زمین", "شهرت و هدف‌ها"]
 var bar := {}            # name -> its button, on the bottom bar or the «مدیریت رنچ» board
@@ -181,7 +184,7 @@ func _build_panel() -> void:
 		v.add_child(UiTheme.label(it[0], 32))
 		var desc := UiTheme.label(it[4], 21, Color(0.32, 0.18, 0.08))
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.custom_minimum_size = Vector2(270, 134)  # room for four lines, so the price buttons line up
+		desc.custom_minimum_size = Vector2(270, 160)  # room for four lines, so the price buttons line up
 		desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		v.add_child(desc)
 		var b := _button(Button.new(), "%s دلار" % UiTheme.fa(it[2]), choose.bind(i), it[3])
@@ -513,6 +516,8 @@ func _finish(b: Building) -> void:
 	# the upgrade is done: the bigger, fancier building takes the old one's place
 	var n: Building = b.get_script().new()
 	n.level = b.level + 1
+	if b.has_method("extra"):  # what's going on inside (a field's crop) carries over to the bigger one
+		n.load_extra(b.extra())
 	n.position = b.position
 	n.rotation = b.rotation
 	world.remove_child(b)

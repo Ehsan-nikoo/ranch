@@ -5,7 +5,8 @@
 class_name Cowboy
 extends Node3D
 
-const SHIRTS := [Color(0.6, 0.16, 0.12), Color(0.16, 0.24, 0.48), Color(0.62, 0.5, 0.3), Color(0.28, 0.44, 0.2)]  # by Workers skill
+const SHIRTS := [Color(0.6, 0.16, 0.12), Color(0.16, 0.24, 0.48), Color(0.62, 0.5, 0.3), Color(0.28, 0.44, 0.2), Color(0.85, 0.8, 0.7)]  # by Workers skill, then the owner's own
+const OWNER := 4  # the shirt you wear riding your own horse (Ride)
 # [tint, pale]: bay, chestnut, black, grey, then the rare ones that only come from breeding (Horses.RARE):
 # golden with a black mane, smoky blue, white
 const COATS := [[Color(1, 1, 1), 0.0], [Color(1.45, 0.82, 0.5), 0.0], [Color(0.42, 0.4, 0.4), 0.0], [Color(1, 1, 1), 0.85],

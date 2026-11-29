@@ -12,6 +12,8 @@ signal died(cause: String)
 signal born
 signal fell_sick
 signal twins(mother: String)
+signal special_calf(mother: String, calf: Dictionary)   # born with something rare in her genes
+signal sold_head(n: int)   # cattle sold off the ranch (their hides go to the tannery)
 
 const SPAN := 240.0       # grass grid covers world x/z in [-SPAN/2, SPAN/2], same as the ground mask
 const N := 60             # grid cells per side (4 m each)
@@ -52,6 +54,12 @@ const TWINS := 0.07         # chance a cow has twins
 const NAMES := ["گلی", "ابری", "خال‌خالی", "ماه‌پری", "شکلات", "پنبه", "قهوه", "زری", "نازی", "سیاهه", "بلوطی", "عسل",
 	"مخملی", "لیلی", "تپلی", "شیرین", "گندم", "کهربا", "ستاره", "دودی", "خانم‌گل", "قندی", "فندق", "نارنج", "مهتاب", "پاپی",
 	"کوکو", "بابونه", "زعفرون", "دارچین", "خرمالو", "گیلاس"]
+# genes a cow is born with, by breed: horn length (0 = none, 1 = the usual, 2 = long), body size
+const GENES := [[0.7, 1.2, 0.94, 1.06], [0.0, 0.35, 0.97, 1.08], [1.7, 2.3, 0.9, 1.0], [0.8, 1.2, 1.0, 1.1]]
+const COATS := ["سیاه و سفید", "قرمز و سفید", "قهوه‌ای و سفید", "سیاه یکدست", "سفید یکدست"]
+const HORN_MAX := 2.4
+const SIZE_MIN := 0.82
+const SIZE_MAX := 1.18
 const BULL_NAMES := ["رستم", "پهلوون", "غول", "سلطان", "تندر", "داش‌آکل", "سهراب", "شیرعلی"]
 
 var day: DayCycle
@@ -146,6 +154,7 @@ func add_cow(pos: Vector3, weight: float, kind := FEEDER, female := -1, breed :=
 		hunger = _rng.randf_range(0.2, 0.5), thirst = _rng.randf_range(0.1, 0.4), weight = weight,
 		phase = 0.0, head = 0.0, walk = 0.0,
 		coat = (_rng.randi_range(0, 3) + _rng.randf() * 0.99) / 4.0,  # type in the integer part of coat*4, see cow.gdshader
+		mom = "", dad = "",   # parents' names, for a calf born here
 	}
 	if breed == 1:  # black all over
 		c.coat = (3.0 + _rng.randf() * 0.99) / 4.0
@@ -155,6 +164,7 @@ func add_cow(pos: Vector3, weight: float, kind := FEEDER, female := -1, breed :=
 		c.coat = (4.0 + _rng.randf() * 0.99) / 4.0
 	elif floorf(c.coat * 4.0) == 3.0:  # the plain kind isn't black
 		c.coat = (_rng.randi_range(0, 2) + _rng.randf() * 0.99) / 4.0
+	_genes(c)
 	cows.append(c)
 	return c
 
@@ -229,6 +239,8 @@ func sell(n: int, min_kg: float) -> float:
 	for c in pick:
 		kg += c.weight * BREEDS[c.breed].sale
 		cows.erase(c)
+	if not pick.is_empty():
+		sold_head.emit(pick.size())
 	return kg
 
 
@@ -242,6 +254,7 @@ func sale_lot(n: int, min_kg: float) -> Array:
 ## One cow sold on her own at today's per-kg price; returns the cash.
 func sell_one(c: Dictionary, per_kg: float) -> int:
 	cows.erase(c)
+	sold_head.emit(1)
 	return int(c.weight * BREEDS[c.breed].sale * per_kg)
 
 
@@ -389,8 +402,9 @@ func _process(delta: float) -> void:
 		for i in n:
 			var calf := add_cow(free_spot(m.pos + Vector3(sin(m.yaw), 0, cos(m.yaw)) * -1.5, 1.5), BIRTH_KG, FEEDER, -1, m.breed)
 			if not calf.is_empty():
-				if _rng.randf() < 0.6:  # takes after its mother's coat
-					calf.coat = floorf(m.coat * 4.0) / 4.0 + _rng.randf() * 0.99 / 4.0
+				_inherit(calf, m)
+				if special(calf):
+					special_calf.emit(m.name, calf)
 				calf.hunger = 0.1
 				calf.thirst = 0.1
 				born.emit()
@@ -414,6 +428,49 @@ func _process(delta: float) -> void:
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05)
 
 
+## A calf takes after its parents: horns and size half from each with a little of its own, now and
+## then a big jump (that's how a new look starts); its coat comes from one parent or the other.
+func _inherit(calf: Dictionary, m: Dictionary) -> void:
+	var sire: Array = m.get("sire", [])
+	var d_horn: float = sire[1] if sire.size() > 4 else m.horn
+	var d_size: float = sire[2] if sire.size() > 4 else m.size
+	var d_coat: float = sire[3] if sire.size() > 4 else m.coat
+	calf.mom = m.name
+	calf.dad = str(sire[0]) if sire.size() > 4 else ""
+	var jump := func(k: float) -> float: return _rng.randf_range(-k, k) if _rng.randf() < 0.06 else 0.0
+	calf.horn = clampf((m.horn + d_horn) * 0.5 + _rng.randfn(0.0, 0.12) + jump.call(0.6), 0.0, HORN_MAX)
+	calf.size = clampf((m.size + d_size) * 0.5 + _rng.randfn(0.0, 0.025) + jump.call(0.08), SIZE_MIN, SIZE_MAX)
+	var r := _rng.randf()
+	var from: float = m.coat if r < 0.45 else d_coat
+	var type := floorf(from * 4.0)
+	if r > 0.93:  # once in a while a coat neither parent wears
+		type = float(_rng.randi_range(0, 3))
+	calf.coat = (type + clampf(fmod(from * 4.0, 1.0) + _rng.randf_range(-0.2, 0.2), 0.0, 0.99)) / 4.0
+	if sire.size() > 4 and int(sire[4]) != m.breed and _rng.randf() < 0.5:
+		calf.breed = int(sire[4])
+
+
+## Horns and size as her breed usually has them (a bull's horns a bit longer).
+func _genes(c: Dictionary) -> void:
+	var g: Array = GENES[c.breed]
+	c.horn = _rng.randf_range(g[0], g[1]) * (1.15 if c.kind == BULL else 1.0)
+	c.size = _rng.randf_range(g[2], g[3])
+
+
+## The coat, horns and size in words, for the cow's board.
+static func looks(c: Dictionary) -> String:
+	var h: float = c.get("horn", 1.0)
+	var horns := "بی‌شاخ" if h < 0.25 else ("شاخ کوتاه" if h < 0.75 else ("شاخ معمولی" if h < 1.35 else ("شاخ بلند" if h < 1.9 else "شاخ خیلی بلند")))
+	var sz: float = c.get("size", 1.0)
+	var build := "ریزنقش" if sz < 0.93 else ("جثه‌ی معمولی" if sz <= 1.07 else ("درشت" if sz <= 1.12 else "خیلی درشت"))
+	return "%s، %s، %s" % [COATS[clampi(int(c.coat * 4.0), 0, 4)], horns, build]
+
+
+## True for a cow with something special in her genes worth telling about: very long horns or very big.
+static func special(c: Dictionary) -> bool:
+	return c.get("horn", 1.0) >= 2.15 or c.get("size", 1.0) >= 1.13
+
+
 func _needs(c: Dictionary, hours: float, cold: float) -> void:
 	if c.state == SLEEP:  # resting through the night: hunger and thirst creep up slowly
 		hours *= 0.35
@@ -424,8 +481,9 @@ func _needs(c: Dictionary, hours: float, cold: float) -> void:
 	if c.sick >= 0.0:
 		c.weight -= 1.0 * hours  # off its feed: no gain while sick
 	elif c.hunger < 0.7 and c.thirst < 0.7:
-		var taper := 1.0 if c.weight < READY_KG else clampf((MAX_KG - c.weight) / (MAX_KG - READY_KG), 0.0, 1.0) ** 2
-		c.weight = minf(c.weight + GAIN * br.gain * (gain_mul if fat else 1.0) * hours * (1.0 - c.hunger) * (1.0 - c.thirst) * taper, MAX_KG)
+		var top: float = MAX_KG * c.size  # a big-framed cow grows faster and heavier
+		var taper := 1.0 if c.weight < READY_KG else clampf((top - c.weight) / (top - READY_KG), 0.0, 1.0) ** 2
+		c.weight = minf(c.weight + GAIN * br.gain * c.size * (gain_mul if fat else 1.0) * hours * (1.0 - c.hunger) * (1.0 - c.thirst) * taper, top)
 	elif c.hunger > 0.85 or c.thirst > 0.85:
 		c.weight -= 1.6 * hours
 	c.weight -= cold * br.cold * hours
@@ -462,6 +520,10 @@ func _breed(c: Dictionary, hours: float, service: float, season: int) -> bool:
 	if c.rest <= 0.0 and c.sick < 0.0 and c.weight >= BREED_KG and c.hunger < 0.7 and season != DayCycle.WINTER:
 		if _rng.randf() < 0.05 * service * hours:
 			c.preg = GESTATION
+			var bulls := of_kind(BULL)
+			if not bulls.is_empty():  # whose calf it'll be: his horns, size and coat go into the mix
+				var b: Dictionary = bulls[_rng.randi() % bulls.size()]
+				c.sire = [b.name, b.horn, b.size, b.coat, b.breed]
 	return false
 
 
@@ -680,6 +742,7 @@ func _draw() -> void:
 			s = lerpf(0.42, 0.68, clampf((w - BIRTH_KG) / (180.0 - BIRTH_KG), 0.0, 1.0))
 		if c.kind == BULL:
 			s *= 1.12
+		s *= c.size
 		if c.get("inside", false):
 			s = 0.0  # asleep in the barn
 		var cs := cos(c.yaw) * s
@@ -692,7 +755,7 @@ func _draw() -> void:
 		_buf[o + 12] = c.phase / TAU
 		_buf[o + 13] = 2.0 + minf(c.dying / 1.2, 1.0) if c.has("dying") else c.head
 		_buf[o + 14] = c.coat
-		_buf[o + 15] = c.walk
+		_buf[o + 15] = 1.0 + roundf(c.horn * 10.0) + c.walk * 0.99  # horns packed in front of the walk (cow.gdshader)
 	_mm.buffer = _buf
 	_mm.visible_instance_count = cows.size()
 
@@ -704,7 +767,8 @@ func to_save() -> Dictionary:
 		hay = hay,
 		grass = Marshalls.raw_to_base64(grass.to_byte_array()),
 		cows = alive().map(func(c): return [c.pos.x, c.pos.z, c.yaw, c.hunger, c.thirst, c.weight, c.coat,
-			c.kind, int(c.female), c.preg, c.rest, c.sick, c.vacc, c.peak, c.name, int(c.fav), c.breed, int(c.get("ribbon", 0))]),
+			c.kind, int(c.female), c.preg, c.rest, c.sick, c.vacc, c.peak, c.name, int(c.fav), c.breed, int(c.get("ribbon", 0)),
+			c.horn, c.size, c.mom, c.dad, c.get("sire", [])]),
 	}
 
 
@@ -736,3 +800,12 @@ func from_save(d: Dictionary) -> void:
 			c.breed = int(v[16])
 		if v.size() >= 18 and int(v[17]) > 0:  # her best ribbon from the cattle show
 			c.ribbon = int(v[17])
+		if v.size() >= 23:  # genes and parents came later; older cows keep the ones their breed gave them
+			c.horn = float(v[18])
+			c.size = float(v[19])
+			c.mom = str(v[20])
+			c.dad = str(v[21])
+			if v[22] is Array and not v[22].is_empty():
+				c.sire = v[22]
+		else:
+			_genes(c)
