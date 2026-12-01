@@ -14,6 +14,8 @@ signal fell_sick
 signal twins(mother: String)
 signal special_calf(mother: String, calf: Dictionary)   # born with something rare in her genes
 signal sold_head(n: int)   # cattle sold off the ranch (their hides go to the tannery)
+signal labour_began(c: Dictionary)   # a cow is about to calve and waits a while for you to help
+signal helped(c: Dictionary, calves: Array)   # you were there: the calves she had
 
 const SPAN := 240.0       # grass grid covers world x/z in [-SPAN/2, SPAN/2], same as the ground mask
 const N := 60             # grid cells per side (4 m each)
@@ -51,6 +53,8 @@ const BREEDS := [
 const BUY_BREEDS := 3       # the first three can be bought in town
 const SHOW := [8.0, 16.0, 11.0, 20.0]  # what each breed scores with the judges at the cattle show
 const TWINS := 0.07         # chance a cow has twins
+const LABOUR := 12.0        # game hours a cow in labour waits for you before she calves on her own
+const LABOUR_ANY := 0.15    # a favourite always waits for you; any other cow now and then
 const NAMES := ["گلی", "ابری", "خال‌خالی", "ماه‌پری", "شکلات", "پنبه", "قهوه", "زری", "نازی", "سیاهه", "بلوطی", "عسل",
 	"مخملی", "لیلی", "تپلی", "شیرین", "گندم", "کهربا", "ستاره", "دودی", "خانم‌گل", "قندی", "فندق", "نارنج", "مهتاب", "پاپی",
 	"کوکو", "بابونه", "زعفرون", "دارچین", "خرمالو", "گیلاس"]
@@ -398,18 +402,7 @@ func _process(delta: float) -> void:
 			else:
 				died.emit("cold" if cold > 0.0 and c.hunger < 0.85 and c.thirst < 0.85 else ("thirst" if c.thirst > c.hunger else "hunger"))
 	for m in calving:  # added after the loop: the list can't grow while it's walked
-		var n := 2 if _rng.randf() < TWINS else 1
-		for i in n:
-			var calf := add_cow(free_spot(m.pos + Vector3(sin(m.yaw), 0, cos(m.yaw)) * -1.5, 1.5), BIRTH_KG, FEEDER, -1, m.breed)
-			if not calf.is_empty():
-				_inherit(calf, m)
-				if special(calf):
-					special_calf.emit(m.name, calf)
-				calf.hunger = 0.1
-				calf.thirst = 0.1
-				born.emit()
-				if i == 1:
-					twins.emit(m.name)
+		_calve(m, false)
 	_separate()
 	for c in cows.filter(func(c): return c.has("dying") and c.dying > 5.0):
 		cows.erase(c)
@@ -428,16 +421,56 @@ func _process(delta: float) -> void:
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.05)
 
 
+## Her calf (or twins) beside her. With you there to help, twins come twice as often and a calf
+## takes a big step past its parents more often, and always for the better.
+func _calve(m: Dictionary, help: bool) -> Array:
+	var out := []
+	var n := 2 if _rng.randf() < TWINS * (2.0 if help else 1.0) else 1
+	for i in n:
+		var calf := add_cow(free_spot(m.pos + Vector3(sin(m.yaw), 0, cos(m.yaw)) * -1.5, 1.5), BIRTH_KG, FEEDER, -1, m.breed)
+		if calf.is_empty():
+			continue
+		_inherit(calf, m, help)
+		if special(calf):
+			special_calf.emit(m.name, calf)
+		calf.hunger = 0.1
+		calf.thirst = 0.1
+		out.append(calf)
+		born.emit()
+		if i == 1:
+			twins.emit(m.name)
+	return out
+
+
+## Cows in labour, waiting for you.
+func in_labour() -> Array:
+	return cows.filter(func(c): return c.has("labour") and not c.has("dying"))
+
+
+## You help her calve: it happens now, with the luck of a helping hand.
+func help(c: Dictionary) -> Array:
+	if not c.has("labour"):
+		return []
+	c.erase("labour")
+	c.rest = REST
+	var calves := _calve(c, true)
+	helped.emit(c, calves)
+	return calves
+
+
 ## A calf takes after its parents: horns and size half from each with a little of its own, now and
 ## then a big jump (that's how a new look starts); its coat comes from one parent or the other.
-func _inherit(calf: Dictionary, m: Dictionary) -> void:
+func _inherit(calf: Dictionary, m: Dictionary, help := false) -> void:
 	var sire: Array = m.get("sire", [])
 	var d_horn: float = sire[1] if sire.size() > 4 else m.horn
 	var d_size: float = sire[2] if sire.size() > 4 else m.size
 	var d_coat: float = sire[3] if sire.size() > 4 else m.coat
 	calf.mom = m.name
 	calf.dad = str(sire[0]) if sire.size() > 4 else ""
-	var jump := func(k: float) -> float: return _rng.randf_range(-k, k) if _rng.randf() < 0.06 else 0.0
+	var jump := func(k: float) -> float:
+		if help:
+			return _rng.randf_range(0.3 * k, k) if _rng.randf() < 0.3 else 0.0
+		return _rng.randf_range(-k, k) if _rng.randf() < 0.06 else 0.0
 	calf.horn = clampf((m.horn + d_horn) * 0.5 + _rng.randfn(0.0, 0.12) + jump.call(0.6), 0.0, HORN_MAX)
 	calf.size = clampf((m.size + d_size) * 0.5 + _rng.randfn(0.0, 0.025) + jump.call(0.08), SIZE_MIN, SIZE_MAX)
 	var r := _rng.randf()
@@ -509,10 +542,21 @@ func _health(c: Dictionary, hours: float, cold: float, spread: float) -> void:
 ## Carries a calf to term; takes the bull when open, rested, healthy and in good condition
 ## (not in winter: cows here calve in spring, summer and autumn). True on the hour she calves.
 func _breed(c: Dictionary, hours: float, service: float, season: int) -> bool:
+	if c.has("labour"):  # waiting for you; past the wait she calves on her own
+		c.labour -= hours
+		if c.labour <= 0.0:
+			c.erase("labour")
+			c.rest = REST
+			return true
+		return false
 	if c.preg > 0.0:
 		c.preg -= hours
 		if c.preg <= 0.0:
 			c.preg = 0.0
+			if c.fav or _rng.randf() < LABOUR_ANY:
+				c.labour = LABOUR
+				labour_began.emit(c)
+				return false
 			c.rest = REST
 			return true
 		return false
@@ -768,7 +812,7 @@ func to_save() -> Dictionary:
 		grass = Marshalls.raw_to_base64(grass.to_byte_array()),
 		cows = alive().map(func(c): return [c.pos.x, c.pos.z, c.yaw, c.hunger, c.thirst, c.weight, c.coat,
 			c.kind, int(c.female), c.preg, c.rest, c.sick, c.vacc, c.peak, c.name, int(c.fav), c.breed, int(c.get("ribbon", 0)),
-			c.horn, c.size, c.mom, c.dad, c.get("sire", [])]),
+			c.horn, c.size, c.mom, c.dad, c.get("sire", []), c.get("labour", 0.0)]),
 	}
 
 
@@ -807,5 +851,7 @@ func from_save(d: Dictionary) -> void:
 			c.dad = str(v[21])
 			if v[22] is Array and not v[22].is_empty():
 				c.sire = v[22]
+			if v.size() >= 24 and float(v[23]) > 0.0:  # in labour, waiting for you
+				c.labour = float(v[23])
 		else:
 			_genes(c)

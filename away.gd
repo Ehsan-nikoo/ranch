@@ -7,6 +7,8 @@
 class_name Away
 extends Node
 
+signal resumed   # back in the game after it was in the background
+
 const NOTE_AFTER := 20.0     # seconds away before "while you were away" is worth saying
 const TRUCK_AT := Delivery.ARRIVE - Delivery.DRIVE_IN * 0.5  # a truck that came meanwhile is just rolling in
 const REMIND_HOUR := 19      # the next-day nudge comes tomorrow evening, phone's time
@@ -18,6 +20,7 @@ var name_of: Callable        # building -> its name on the board
 var notify_on := func(): return true   # the player's setting
 var asked := false           # the phone's permission to notify was asked for already
 var plugin: Object           # the Android side, or null
+var more: Array[Callable] = []   # other boards' own notices: () -> [[seconds, title, text], ...]
 var _left := -1.0
 
 
@@ -66,6 +69,7 @@ func _notification(what: int) -> void:
 		if _left > 0.0:
 			catch_up(now() - _left)
 			_left = -1.0
+		resumed.emit()
 
 
 ## What's coming while the phone is in the pocket: [seconds from now, title, text], soonest first.
@@ -85,6 +89,8 @@ func coming() -> Array:
 		if not o.done:
 			var sec := int(maxf(30.0, (TRUCK_AT - o.t) * DayCycle.SECONDS_PER_HOUR))
 			out.append([sec, "رنچ", "کامیون دم در رنچه و %s رو آورده" % " و ".join(delivery._cargo(o))])
+	for f in more:
+		out.append_array(f.call())
 	out.append([int(remind_in()), "رنچ", "گاوها منتظرتن! جایزه‌ی امروزت هم آماده‌ست"])
 	out.sort_custom(func(a, b): return a[0] < b[0])
 	return out.slice(0, 6)

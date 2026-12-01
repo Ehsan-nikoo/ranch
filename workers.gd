@@ -65,7 +65,7 @@ func mounted() -> bool:
 func best(skill: int) -> int:
 	var b := 0
 	for w in hired:
-		if w.skill == skill:
+		if w.skill == skill and not w.get("away", false):
 			b = maxi(b, w.level)
 	return b
 
@@ -76,6 +76,8 @@ func capacity() -> int:
 	var pack := Building.best_level(world, Kennel)  # an upgraded kennel keeps more dogs
 	var c := OWNER_COWS + (DOG_COWS + 5 * (pack - 1) if dogs else 0)
 	for w in hired:
+		if w.get("away", false):  # off on a trip
+			continue
 		c += COWS_PER_HAND + (10 * w.level if w.skill == HERDER else 0) + (10 if mounted() else 0) + (DOG_COWS_HAND + 2 * (pack - 1) if dogs else 0)
 	return c
 

@@ -20,6 +20,7 @@ const JOBS := [
 	["vet", "یه بار دامپزشک بیار یا واکسن بزن", "vet", 1],
 	["horse", "یه اسب بخر یا بفروش", "horses", 1],
 	["decor", "یه چیز قشنگ برای تزئین رنچ بذار", "decor", 1],
+	["order", "یه سفارش شهر رو بده", "order", 1],
 ]
 
 var builder: Builder
@@ -146,6 +147,8 @@ func _fits(id: String) -> bool:
 			return Building.built(world, HorseStable) or Building.built(world, Corral)
 		"deal":
 			return herd.alive().size() >= 5
+		"order":
+			return herd.alive().size() >= 5
 	return true
 
 
@@ -160,6 +163,9 @@ func _on_money(delta: int, why: String) -> void:
 		"hay":
 			if delta <= 0:
 				_count("hay", HerdUI.HAY_LOT)
+		"orders":
+			if delta > 0:
+				_count("order", 1)
 		"build", "vet", "horses":
 			if delta != 0:
 				_count(why, 1)

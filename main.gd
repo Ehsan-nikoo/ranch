@@ -42,6 +42,9 @@ var shop := Shop.new()
 var roads := Roads.new()
 var ride := Ride.new()
 var photo := Photo.new()
+var orders := Orders.new()
+var trips := Trips.new()
+var births := Births.new()
 var bank := Bank.new()
 var warnings := Warnings.new()
 var daily := Daily.new()
@@ -741,6 +744,96 @@ func _ready() -> void:
 	ride.from_save(saved.get("ride", {}))
 	builder.bar_button("سواری", ride.open, "horse")
 	builder.bar_button("عکس گرفتن", photo.open, "camera")
+	orders.builder = builder
+	orders.herd = herd
+	orders.market = market
+	orders.progress = progress
+	orders.world = self
+	orders.notify = herd_ui.notify
+	orders.from_save(saved.get("orders", {}))
+	add_child(orders)
+	trips.builder = builder
+	trips.herd = herd
+	trips.market = market
+	trips.workers = workers
+	trips.horses = horses
+	trips.notify = herd_ui.notify
+	trips.can_pop = func(): return (tutorial == null or not tutorial._box.visible) and not daily._panel.visible and not festivals._panel.visible \
+		and not builder._panel.visible and not building_ui.is_open() and not wild.is_open() and not fair.is_open() and not events.is_open() \
+		and not people.is_open() and not ride.is_open() and not photo.is_open() and not births.is_open()
+	trips.from_save(saved.get("trips", {}))
+	add_child(trips)
+	births.herd = herd
+	births.builder = builder
+	births.rig = rig
+	births.cow_ui = cow_ui
+	births.progress = progress
+	births.notify = herd_ui.notify
+	births.busy = func(): return ride.is_open() or photo.is_open() or orders.is_open() or trips.is_open() or people.is_open() or (tutorial != null and tutorial._box.visible)
+	add_child(births)
+	cow_ui.help = births.help
+	away.more = [orders.coming, trips.coming, births.coming]
+	if _arg("orders", "") != "":  # test: --orders=1 three orders come in at once and the board opens (--orders=fill: and you have all they want)
+		(func():
+			orders.next_at = Orders.now() - 1.0
+			orders.tick()
+			orders.next_at = Orders.now() - 1.0
+			orders.tick()
+			orders.next_at = Orders.now() - 1.0
+			orders.tick()
+			if _arg("orders", "") in ["fill", "give"]:
+				herd.hay = herd.hay_cap
+				for b in get_children():
+					if b is Creamery:
+						b.milk = 20
+						b.cheese = 6
+						b.butter = 6
+					elif b is Tannery:
+						b.leather = 8
+			orders.toggle()
+			print("ORDERS ", orders.list)
+			if _arg("orders", "") == "give":
+				for o in orders.list.duplicate():
+					var m0 := builder.money
+					var have := {}
+					for k in o.items:
+						have[k] = orders.have(k)
+					orders.give(o)
+					print("ORDERS gave ", o.who, " ", o.items, " had ", have, " money +", builder.money - m0, " now ", o.items.keys().map(func(k): return orders.have(k)), " hearts ", People.hearts.get(o.who, -1))
+				_save()
+				print("ORDERS saved ", orders.to_save())).call_deferred()
+	if _arg("trips", "") != "":  # test: --trips=1 the board; --trips=go sends to all three and they're back 3 s later
+		(func():
+			if _arg("trips", "") == "go":
+				for c in herd.feeders().slice(0, 4):
+					c.weight = 560.0
+				for i in 3:
+					trips.send(i)
+				print("TRIPS sent ", trips.list, " cap ", workers.capacity())
+				for t in trips.list:
+					t.back = Orders.now() + 3.0
+				await get_tree().create_timer(5.0).timeout
+				print("TRIPS back ", trips.back_home, " left ", trips.list.size(), " away ", workers.hired.filter(func(w): return w.get("away", false)).size(), " cap ", workers.capacity(), " home board ", trips._home.visible)
+			else:
+				trips.toggle()).call_deferred()
+	if _arg("labour", "") != "":  # test: --labour=1 the first breeding cow, a favourite, goes into labour; --labour=help: and you help
+		(func():
+			var bs := herd.of_kind(Herd.BREEDER)
+			if bs.is_empty():
+				return
+			var c: Dictionary = bs[0]
+			c.fav = true
+			c.preg = 0.01
+			await get_tree().create_timer(1.0).timeout
+			print("LABOUR in labour ", herd.in_labour().map(func(x): return x.name))
+			_save()
+			if _arg("labour", "") == "go":
+				births.go()
+			if _arg("labour", "") == "help":
+				births.go()
+				await get_tree().create_timer(1.0).timeout
+				births.help(c)
+				print("LABOUR calves ", births._calves.map(func(x): return [x.name, Herd.looks(x)]))).call_deferred()
 	if _arg("farmtest", "") != "":  # test (with --field=0 --dairy=1 --breeders=4): plough, sow, harvest, milk, cheese, sell; prints each step
 		(func():
 			var fl: Field = get_children().filter(func(n): return n is Field)[0]
@@ -1279,7 +1372,7 @@ func _state() -> Dictionary:
 				buildings[-1].append(n.kind)
 			elif n.has_method("extra"):  # what's going on inside: a field's crop, a dairy's stock
 				buildings[-1].append(n.extra())
-	return {saved_at = Time.get_unix_time_from_system(), yard = 2, money = builder.money, manor_box = Manor.box, roads = roads.to_save(), ride = ride.to_save(), decor = {name = Decor.ranch_name, paint = Building.wall_paint}, day = day.day, hour = day.hour, buildings = buildings, herd = herd.to_save(), market = market.to_save(), workers = workers.to_save(), progress = progress.to_save(), events = events.to_save(), weather = weather.to_save(), rival = rival.to_save(), ledger = ledger.to_save(), drive = drive.to_save(), delivery = delivery.to_save(), land = land.to_save(), goals = goals.to_save(), legacy = legacy.to_save(), horses = horses.to_save(), fair = fair.to_save(), festivals = festivals.to_save(), surprises = surprises.to_save(), wild = wild.to_save(), people = people.to_save(), league = league.to_save(), collection = collection.to_save(), bank = bank.to_save(), daily = daily.to_save(), away = away.to_save(), tutorial = tutorial.step if tutorial else 99}
+	return {saved_at = Time.get_unix_time_from_system(), yard = 2, money = builder.money, manor_box = Manor.box, roads = roads.to_save(), ride = ride.to_save(), orders = orders.to_save(), trips = trips.to_save(), decor = {name = Decor.ranch_name, paint = Building.wall_paint}, day = day.day, hour = day.hour, buildings = buildings, herd = herd.to_save(), market = market.to_save(), workers = workers.to_save(), progress = progress.to_save(), events = events.to_save(), weather = weather.to_save(), rival = rival.to_save(), ledger = ledger.to_save(), drive = drive.to_save(), delivery = delivery.to_save(), land = land.to_save(), goals = goals.to_save(), legacy = legacy.to_save(), horses = horses.to_save(), fair = fair.to_save(), festivals = festivals.to_save(), surprises = surprises.to_save(), wild = wild.to_save(), people = people.to_save(), league = league.to_save(), collection = collection.to_save(), bank = bank.to_save(), daily = daily.to_save(), away = away.to_save(), tutorial = tutorial.step if tutorial else 99}
 
 
 # ---------- ground & grass ----------

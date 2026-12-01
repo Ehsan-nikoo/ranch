@@ -28,12 +28,13 @@ func _process(delta: float) -> void:
 
 ## One cowboy per hired hand: new hires ride out from the house, fired ones are gone.
 func _match_hired() -> void:
-	var names := workers.hired.map(func(w): return w.name)
+	var here := workers.hired.filter(func(w): return not w.get("away", false))  # a hand on a trip isn't on the ranch
+	var names := here.map(func(w): return w.name)
 	for name in _riders.keys():
 		if not name in names:
 			_riders[name].node.queue_free()
 			_riders.erase(name)
-	for w in workers.hired:
+	for w in here:
 		if _riders.has(w.name):
 			continue
 		var c := Cowboy.new()

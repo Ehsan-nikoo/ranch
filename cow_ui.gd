@@ -10,6 +10,7 @@ var herd: Herd
 var builder: Builder
 var market: Market
 var notify: Callable
+var help: Callable          # (cow) -> void: you help her calve (Births)
 
 var _c: Dictionary = {}
 var _panel: PanelContainer
@@ -126,7 +127,9 @@ func _about(c: Dictionary) -> String:
 	lines.append("حالش: " + "، ".join(mood))
 	if c.state == Herd.SLEEP:
 		lines.append("الان خوابه")
-	if c.preg > 0.0:
+	if c.has("labour"):
+		lines.append("داره می‌زاد! کمکش کن تا گوساله‌ش سالم به دنیا بیاد؛ شاید هم کمیاب")
+	elif c.preg > 0.0:
 		lines.append("حامله‌ست؛ تا %s روز دیگه گوساله میاره" % UiTheme.fa(ceili(c.preg / 24.0)))
 	lines.append("واکسن زده" if c.vacc >= herd.day.day else "واکسن نزده")
 	if c.get("ribbon", 0) > 0:
@@ -141,6 +144,9 @@ func _refresh() -> void:
 	_text.text = _about(_c)
 	for b in _row.get_children():
 		b.queue_free()
+	if _c.has("labour") and help.is_valid():
+		var cow := _c
+		_row.add_child(builder._button(Button.new(), "کمکش کن", func(): help.call(cow), "cow"))
 	var fav := builder._button(Button.new(), "دیگه محبوب نیست" if _c.fav else "محبوبم باشه", func():
 		_c.fav = not _c.fav
 		_refresh(), "star")

@@ -53,6 +53,8 @@ func _row(w: Dictionary, label: String, cb: Callable, icon: String, enabled: boo
 	var info: String = Workers.SKILL_INFO[w.skill]
 	if w.skill == Workers.HERDER:
 		info = info % UiTheme.fa(Workers.COWS_PER_HAND + 10 * w.level)
+	if w.get("away", false):
+		info = "الان سفره"
 	var l := UiTheme.label("%s، %s %s:  %s" % [w.name, Workers.SKILLS[w.skill], Workers.LEVELS[w.level - 1], info], 21)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(740, 0)

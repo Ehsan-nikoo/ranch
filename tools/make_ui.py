@@ -689,10 +689,30 @@ def leather(d, k):  # the tannery: a hide stretched out flat, laced to a frame
         d.line([k(x), k(y), k(4 if x < 32 else 60), k(4 if y < 32 else 60)], fill=INK, width=k(2))
 
 
+def order(d, k):  # orders: a paper list on a nail, lines of writing and a red tick
+    shape(d, [(12, 8), (52, 8), (52, 60), (12, 60)], k)
+    d.ellipse([k(29), k(3), k(35), k(9)], fill=INK)
+    for y in (20, 30, 40, 50):
+        d.line([k(24), k(y), k(46), k(y)], fill=INK, width=k(3))
+        d.rectangle([k(16), k(y - 3), k(20), k(y + 1)], outline=INK, width=k(2))
+    d.line([k(15), k(19), k(18), k(23), k(25), k(13)], fill=(150, 50, 35, 255), width=k(3))
+    d.line([k(15), k(29), k(18), k(33), k(25), k(23)], fill=(150, 50, 35, 255), width=k(3))
+
+
+def trip(d, k):  # trips: an old map with a dotted trail ending at a red cross
+    shape(d, [(4, 12), (22, 6), (42, 12), (60, 6), (60, 54), (42, 60), (22, 54), (4, 60)], k)
+    d.line([k(22), k(6), k(22), k(54)], fill=INK, width=k(2))
+    d.line([k(42), k(12), k(42), k(60)], fill=INK, width=k(2))
+    for x, y in ((10, 48), (15, 42), (20, 38), (26, 36), (31, 32), (35, 26), (40, 24)):
+        d.ellipse([k(x - 2), k(y - 2), k(x + 2), k(y + 2)], fill=INK)
+    d.line([k(44), k(16), k(54), k(26)], fill=(150, 50, 35, 255), width=k(4))
+    d.line([k(54), k(16), k(44), k(26)], fill=(150, 50, 35, 255), width=k(4))
+
+
 if len(sys.argv) == 1:
     button()
     panel()
-for n, f in dict(land=land, market=market, hay=hay, cow=cow, barn=barn, house=house, silo=silo, windmill=windmill, build=build, rotate=rotate, cancel=cancel, place=place, vet=vet, vaccine=vaccine, worker=worker, star=star, stable=stable, smithy=smithy, rodeo=rodeo, pond=pond, kennel=kennel, tower=tower, feedlot=feedlot, saloon=saloon, train=train, corral=corral, horse=horse, gear=gear, arrow=arrow, gift=gift, trophy=trophy, book=book, party=party, flower=flower, brush=brush, sign=sign, people=people, rank=rank, manor=manor, coins=coins, road=road, camera=camera, field=field, cheese=cheese, butter=butter, milk=milk, leather=leather).items():
+for n, f in dict(land=land, market=market, hay=hay, cow=cow, barn=barn, house=house, silo=silo, windmill=windmill, build=build, rotate=rotate, cancel=cancel, place=place, vet=vet, vaccine=vaccine, worker=worker, star=star, stable=stable, smithy=smithy, rodeo=rodeo, pond=pond, kennel=kennel, tower=tower, feedlot=feedlot, saloon=saloon, train=train, corral=corral, horse=horse, gear=gear, arrow=arrow, gift=gift, trophy=trophy, book=book, party=party, flower=flower, brush=brush, sign=sign, people=people, rank=rank, manor=manor, coins=coins, road=road, camera=camera, field=field, cheese=cheese, butter=butter, milk=milk, leather=leather, order=order, trip=trip).items():
     if len(sys.argv) > 1 and n not in sys.argv[1:]:
         continue
     icon(n, f)

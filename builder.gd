@@ -59,7 +59,7 @@ var _menu := HBoxContainer.new()
 # board that opens every other board, and riding your own horse
 const BAR := ["ساخت", "مدیریت رنچ", "سواری"]
 # the «مدیریت رنچ» board, three to a row, right to left
-const MANAGE := ["گله", "دامداری", "کارگرها", "بازار", "زمین", "شهرت و هدف‌ها"]
+const MANAGE := ["گله", "دامداری", "کارگرها", "بازار", "سفارش‌ها", "سفر کارگرها", "زمین", "شهرت و هدف‌ها"]
 var bar := {}            # name -> its button, on the bottom bar or the «مدیریت رنچ» board
 var _manage: PanelContainer
 var _manage_dim: ColorRect
