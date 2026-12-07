@@ -8,7 +8,7 @@ var LIST := [["barn", Barn, 40.0, 3.5], ["house", RanchHouse, 26.0, 2.0], ["silo
 	["stable", HorseStable, 36.0, 2.2], ["smithy", Blacksmith, 28.0, 2.2], ["rodeo", RodeoArena, 44.0, 1.0],
 	["pond", Pond, 22.0, 0.0], ["hay", HayShed, 34.0, 2.5], ["kennel", Kennel, 20.0, 0.6], ["tower", Watchtower, 26.0, 4.5],
 	["feedlot", Feedlot, 32.0, 1.0], ["vet", VetClinic, 26.0, 2.0], ["saloon", Saloon, 30.0, 3.0], ["train", Station, 46.0, 2.0], ["corral", Corral, 34.0, 0.8],
-	["field", Field, 27.0, 0.5], ["cheese", Creamery, 19.0, 1.8], ["leather", Tannery, 20.0, 1.4]]
+	["field", Field, 27.0, 0.5], ["cheese", Creamery, 19.0, 1.8], ["leather", Tannery, 20.0, 1.4], ["egg", Coop, 20.0, 0.8], ["sheep", SheepPen, 28.0, 0.6]]
 # --only=a,b renders just those
 var ONLY := []
 # decoration pieces: d_<kind>.png (Decor), camera distance and aim height

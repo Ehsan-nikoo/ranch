@@ -37,6 +37,7 @@ var builder: Builder
 var progress: Progress
 var goals: Goals
 var notify: Callable
+var kin: Family                # your own children: the eldest is the heir
 var seen: Array = []           # generations whose handover was announced
 var start := {money = 12000, herd = 0, rep = 0.0}   # where this generation began (a fresh ranch: taken in _ready)
 var family: Array = []         # one {g, name, from, to, money, herd, rep, picked} per generation that has handed over
@@ -61,7 +62,7 @@ func _init() -> void:
 
 ## How many times the family picked knack `id`.
 static func level(id: String) -> int:
-	return int(traits.get(id, 0))
+	return int(traits.get(id, 0)) + (1 if Family.knack == id else 0)
 
 
 func _ready() -> void:
@@ -156,6 +157,9 @@ func _hand_over(g: int, y: int) -> void:
 	var used := family.map(func(f): return f.name)
 	var free := HEIRS.filter(func(n): return not n in used)
 	_heir = free[_rng.randi() % free.size()] if not free.is_empty() else HEIRS[_rng.randi() % HEIRS.size()]
+	if kin and kin.heir() != "":
+		_heir = kin.heir()
+		kin.hand_over()
 	var gained := _gained()
 	family.append({g = g, name = head, from = y - GENERATION + 1, to = y, money = gained.money, herd = gained.herd, rep = gained.rep, picked = ""})
 	_offer(_handover(g))

@@ -15,11 +15,13 @@ var CATALOG := [
 	["انبار یونجه", HayShed, 2200, "hay", "یه انبار بزرگ و سقف‌دار برای ۱۵۰ بسته یونجه. بهار ارزون بخر، زمستون راحت باش."],
 	["آغل", Corral, 600, "corral", "یه محوطه‌ی بزرگ با نرده برای اسب‌ها: روزها توش می‌چرخن و کره‌اسب‌ها زودتر بزرگ می‌شن."],
 	["مزرعه", Field, 1200, "field", "خودت شخم بزن و یونجه یا جو بکار. یونجه می‌ره تو انبار برای زمستون، جو رو می‌فروشی."],
+	["مرغدونی", Coop, 1500, "egg", "مرغ‌ها هر روز تخم می‌ذارن. تخم‌مرغ‌ها رو جمع کن و بفروش، یا برای سفارش‌های شهر نگه دار."],
 	["سگدونی", Kennel, 1500, "kennel", "سگ‌های گله کمک می‌کنن: خودت ۱۰ تا و هر کارگر ۵ تا گاو بیشتر. گرگ‌ها هم فرار می‌کنن."],
 	["برج دیده‌بانی", Watchtower, 2500, "tower", "از بالاش دزدها رو از دور می‌بینن. دزد کمتر گاو می‌بره و کلانتر راحت‌تر می‌گیرتشون.", 2],
 	["اصطبل اسب", HorseStable, 4000, "stable", "کابوی‌ها سوار اسب می‌شن و ۱۰ گاو بیشتر رو می‌چرخونن. اینجا اسب هم پرورش می‌دی و می‌فروشی.", 2],
 	["آغل چاق‌کنی", Feedlot, 4500, "feedlot", "گاوهای فروشی ۳۰ درصد زودتر چاق می‌شن، ولی ۲۰ درصد بیشتر علف و یونجه می‌خورن.", 2],
 	["لبنیاتی", Creamery, 3500, "cheese", "هر روز گاوهای مادر رو می‌دوشی و از شیرشون پنیر و کره درست می‌کنی که بفروشی.", 2],
+	["آغل گوسفند", SheepPen, 2500, "sheep", "چندتا گوسفند که تو آغل خودشون می‌چرن. هر چند روز یه بار پشمشون رو می‌چینی و می‌فروشی.", 2],
 	["دباغی", Tannery, 3000, "leather", "پوست هر گاوی که می‌فروشی میاد اینجا و چرم می‌شه. چرم رو تو شهر خوب می‌خرن.", 2],
 	["دامپزشکی", VetClinic, 3500, "vet", "دامپزشک تو رنچ می‌مونه: مریض‌ها زودتر خوب می‌شن و دامپزشک و واکسن نصف قیمته.", 2],
 	["آهنگری", Blacksmith, 5000, "smithy", "آهنگر آسیاب‌ها رو سالم نگه می‌داره و خرج هر گاو روزی ۲ دلار کمتر می‌شه.", 3],
@@ -231,10 +233,15 @@ func _arrange() -> void:
 		if not c in bar.values():
 			c.queue_free()
 	var rest: Array = MANAGE.filter(func(n): return bar.has(n)) + bar.keys().filter(func(n): return not n in BAR and not n in MANAGE)
-	for i in range(0, rest.size(), 3):
-		var row: Array = rest.slice(i, i + 3).map(func(n): return bar[n])
+	var cols := 4 if rest.size() > 12 else 3  # many boards: four smaller buttons a row so it fits the screen
+	_grid.columns = cols
+	for n in rest:
+		bar[n].custom_minimum_size = Vector2(300, 96) if cols == 4 else Vector2(320, 120)
+		bar[n].add_theme_font_size_override("font_size", UiTheme.px(25 if cols == 4 else 28))
+	for i in range(0, rest.size(), cols):
+		var row: Array = rest.slice(i, i + cols).map(func(n): return bar[n])
 		row.reverse()
-		while row.size() < 3:  # a short last row starts on the right too
+		while row.size() < cols:  # a short last row starts on the right too
 			var gap := Control.new()
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.push_front(gap)
@@ -253,8 +260,8 @@ func _build_manage() -> void:
 	_manage.add_child(col)
 	col.add_child(UiTheme.header("مدیریت رنچ", _button(Button.new(), "بستن", _toggle_manage, "cancel")))
 	_grid.columns = 3
-	_grid.add_theme_constant_override("h_separation", 20)
-	_grid.add_theme_constant_override("v_separation", 18)
+	_grid.add_theme_constant_override("h_separation", 16)
+	_grid.add_theme_constant_override("v_separation", 14)
 	col.add_child(_grid)
 
 

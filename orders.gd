@@ -24,13 +24,15 @@ const ITEMS := {
 	leather = ["%s تا چرم", "leather", 75],
 	hay = ["%s بسته یونجه", "hay", 25],
 	cow = ["%s تا گاو چاق", "cow", 0],
+	eggs = ["%s تا تخم‌مرغ", "egg", 6],
+	wool = ["%s بسته پشم", "sheep", 30],
 }
-const AMOUNT := {cheese = [1, 3], butter = [1, 3], milk = [4, 10], leather = [1, 4], hay = [10, 30], cow = [1, 3]}
+const AMOUNT := {cheese = [1, 3], butter = [1, 3], milk = [4, 10], leather = [1, 4], hay = [10, 30], cow = [1, 3], eggs = [6, 18], wool = [2, 6]}
 # who orders what
 const WANTS := {
-	bill = ["cheese", "cow", "butter"], henry = ["cow", "leather", "cheese", "hay"], rose = ["milk", "butter", "cheese"],
-	elsie = ["milk", "cheese", "butter"], sam = ["hay", "leather"], tom = ["leather", "hay", "cow"],
-	train = ["cheese", "butter", "leather", "cow"],
+	bill = ["cheese", "cow", "butter", "eggs"], henry = ["cow", "leather", "cheese", "hay", "wool", "eggs"], rose = ["milk", "butter", "cheese", "eggs"],
+	elsie = ["milk", "cheese", "butter", "eggs", "wool"], sam = ["hay", "leather", "wool"], tom = ["leather", "hay", "cow", "wool"],
+	train = ["cheese", "butter", "leather", "cow", "wool"],
 }
 const WHY := {
 	bill = "برای غذای زندونی‌ها و نگهبان‌ها", henry = "برای مغازه‌ش؛ مشتری‌ها منتظرن", rose = "برای حیوون‌های مریض و کره‌اسب‌های تازه",
@@ -135,6 +137,10 @@ func _can(kind: String) -> bool:
 			return world.get_children().any(func(n): return n is Creamery and n.works())
 		"leather":
 			return world.get_children().any(func(n): return n is Tannery and n.works())
+		"eggs":
+			return world.get_children().any(func(n): return n is Coop and n.works())
+		"wool":
+			return world.get_children().any(func(n): return n is SheepPen and n.works())
 		"hay":
 			return herd.hay_cap > 0.0
 		"cow":
@@ -181,10 +187,10 @@ func _price(kind: String) -> float:
 ## How many of `kind` the ranch has to give.
 func have(kind: String) -> int:
 	match kind:
-		"cheese", "butter", "milk", "leather":
+		"cheese", "butter", "milk", "leather", "eggs", "wool":
 			var n := 0
 			for b in world.get_children():
-				if (b is Creamery or b is Tannery) and b.works() and kind in b:
+				if (b is Creamery or b is Tannery or b is Coop or b is SheepPen) and b.works() and kind in b:
 					n += int(b.get(kind))
 			return n
 		"hay":
@@ -203,9 +209,9 @@ func can_give(o: Dictionary) -> bool:
 
 func _take(kind: String, n: int) -> void:
 	match kind:
-		"cheese", "butter", "milk", "leather":
+		"cheese", "butter", "milk", "leather", "eggs", "wool":
 			for b in world.get_children():
-				if n > 0 and (b is Creamery or b is Tannery) and b.works() and kind in b:
+				if n > 0 and (b is Creamery or b is Tannery or b is Coop or b is SheepPen) and b.works() and kind in b:
 					var t := mini(n, int(b.get(kind)))
 					b.set(kind, int(b.get(kind)) - t)
 					n -= t

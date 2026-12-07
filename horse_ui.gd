@@ -5,6 +5,7 @@ extends CanvasLayer
 
 var horses: Horses
 var builder: Builder
+var ride: Callable          # (horse) -> into its saddle (Ride.ride_horse)
 var _panel: PanelContainer
 var _dim: ColorRect
 var _stats := UiTheme.label("", 24)
@@ -80,11 +81,19 @@ func _row(h: Dictionary) -> HBoxContainer:
 	b.custom_minimum_size = Vector2(250, 80)
 	b.add_theme_font_size_override("font_size", UiTheme.px(22))
 	row.add_child(b)
+	if horses.grown(h) and not Horses.wild(h) and ride.is_valid():
+		var r := builder._button(Button.new(), "سوارش شو", func():
+			toggle()
+			ride.call(h), "horse")
+		r.custom_minimum_size = Vector2(220, 80)
+		r.add_theme_font_size_override("font_size", UiTheme.px(22))
+		row.add_child(r)
 	var what := ("مادیان" if h.female else "نریون") if horses.grown(h) else ("کره‌اسب ماده" if h.female else "کره‌اسب نر")
 	var age := "" if horses.grown(h) else "، %s روز دیگه بزرگ می‌شه" % UiTheme.fa(ceili(Horses.ADULT - h.age))
 	var foal := "، حامله‌ست (%s روز دیگه می‌زاد)" % UiTheme.fa(ceili(h.foal / 24.0)) if h.foal > 0.0 else ""
 	var wild := "، وحشیه (%s صبح دیگه رام می‌شه)" % UiTheme.fa(int(h.wild)) if Horses.wild(h) else ""
-	var l := UiTheme.label("%s، %s %s  %s%s%s%s" % [h.name, what, Horses.COAT_NAMES[h.coat], Horses.stars_text(h.stars), age, foal, wild], 22)
+	var tr := "، تمرین %s از ۱۰۰" % UiTheme.fa(int(Horses.trained(h))) if Horses.trained(h) >= 1.0 else ""
+	var l := UiTheme.label("%s، %s %s  %s%s%s%s%s" % [h.name, what, Horses.COAT_NAMES[h.coat], Horses.stars_text(h.stars), tr, age, foal, wild], 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(740, 0)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

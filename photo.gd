@@ -19,6 +19,7 @@ var _say_t := 0.0
 var _flash := ColorRect.new()
 var _busy := false
 var builder: Builder
+var on_shot: Callable        # (image) -> a line to say, e.g. an animal going into the book
 
 
 func _ready() -> void:
@@ -137,6 +138,10 @@ func shoot() -> void:
 	Sfx.play("click")
 	_flash.color.a = 0.85
 	var where := save_image(img)
+	var more: String = on_shot.call(img) if on_shot.is_valid() else ""
+	if more != "":
+		_tell(more, 6.0)
+		return
 	_tell("عکس ذخیره شد! تو گالری گوشی، پوشه‌ی Ranch" if where != "" and not where.begins_with("user://") else ("عکس تو خود بازی ذخیره شد" if where != "" else "عکس ذخیره نشد"))
 
 

@@ -17,6 +17,7 @@ const NAMES := ["باد", "طوفان", "یال‌طلا", "ستاره", "غزا
 const WALK := 1.1           # m/s grazing pace
 const COAT_NAMES := ["قهوه‌ای", "سرخ", "مشکی", "خاکستری", "طلایی", "دودی", "سفید"]  # Cowboy.COATS
 const RARE := [4, 5, 6]     # never sold in town: only a foal or a wild horse can have one
+const TRAIN_MAX := 100.0    # training from being ridden at a gallop (see Ride)
 
 var day: DayCycle
 var world: Node3D
@@ -53,6 +54,23 @@ func grown(h: Dictionary) -> bool:
 
 
 ## Still wild (caught on the prairie, not tamed yet): no riding, no foals, and buyers pay half.
+## How well trained: 0..TRAIN_MAX.
+static func trained(h: Dictionary) -> float:
+	return float(h.get("train", 0.0))
+
+
+## Added to its pace in a race: a fully trained horse runs almost two stars faster.
+static func train_pace(h: Dictionary) -> float:
+	return 0.009 * trained(h)
+
+
+## Gallops `metres` under you: a little more trained each time, slower the more it knows.
+static func exercise(h: Dictionary, metres: float) -> bool:
+	var before := int(trained(h) / 10.0)
+	h.train = minf(TRAIN_MAX, trained(h) + metres * 0.03 * (1.0 - trained(h) / (TRAIN_MAX * 1.2)))
+	return int(h.train / 10.0) > before
+
+
 static func wild(h: Dictionary) -> bool:
 	return h.get("wild", 0) > 0
 
@@ -62,6 +80,7 @@ func value(h: Dictionary) -> int:
 	var v: int = 500 + 200 * h.stars * h.stars
 	if h.coat in RARE:  # buyers pay half again for a coat you can't get in town
 		v = int(v * 1.5)
+	v += int(trained(h) * 6.0 / 10.0) * 10  # a trained horse is worth more
 	if wild(h):
 		v = int(v * 0.5 / 10.0) * 10
 	return v if grown(h) else int(v * 0.45 / 10.0) * 10

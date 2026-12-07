@@ -393,7 +393,8 @@ func _process(delta: float) -> void:
 		_health(c, hours, cold, spread)
 		if c.kind == BREEDER and _breed(c, hours, service, season):
 			calving.append(c)
-		_act(c, delta, hours, season)
+		if not c.has("held"):  # a cow being rounded up goes where the horse drives her (Roundup)
+			_act(c, delta, hours, season)
 		c.peak = maxf(c.peak, c.weight)
 		if c.sick > SICK_DEATH or c.weight < minf(180.0, c.peak * 0.75):
 			c.dying = 0.0

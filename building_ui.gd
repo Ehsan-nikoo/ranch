@@ -167,6 +167,10 @@ func _inside_of(b: Building) -> int:
 		return hash([b.milk, b.cheese, b.butter, b.job, b.milked])
 	if b is Tannery:
 		return hash([b.leather, b.hides > 0])
+	if b is Coop:
+		return hash([b.eggs, int(b.laid) > 0])
+	if b is SheepPen:
+		return hash([b.wool, b.can_shear()])
 	return -1
 
 
@@ -238,7 +242,7 @@ func _status(b: Building) -> String:
 		return s + "\nخونه‌ت اینا رو بهت می‌ده: " + "، ".join(Manor.perks(lv))
 	if b is Field:
 		return b.status() + ("\n" + _hay_line() if b.state in [Field.PLOWED, Field.RIPE] or (b.state == Field.GROWING and b.crop == 0) else "")
-	if b is Creamery or b is Tannery:
+	if b is Creamery or b is Tannery or b is Coop or b is SheepPen:
 		return b.status()
 	if b is Barn:
 		var sleeping := herd.alive().filter(func(c): return c.get("inside", false) and herd._pens.size() > 0 and c.get("pen", -1) >= 0 and herd._pens[c.pen].distance_to(b.door()) < 0.5).size()
@@ -270,7 +274,7 @@ func _status(b: Building) -> String:
 	if b is Corral:
 		return "اسب‌ها روزها اینجا می‌چرخن. الان %s تا اسب داری." % UiTheme.fa(horses.list.size())
 	if b is Blacksmith:
-		return "آسیاب‌ها خراب نمی‌شن و خرج هر گاو کمتره."
+		return "آسیاب‌ها خراب نمی‌شن و خرج هر گاو کمتره.\nبا چرم دباغی برای اسبت زین و یراق می‌سازه. %s\nچرم آماده تو دباغی: %s تا." % [Gear.text(), UiTheme.fa(Gear.leather_in(world))]
 	return ""
 
 
@@ -292,6 +296,7 @@ func _actions(b: Building) -> Array:
 			_refresh(), Manor.box <= 0],
 			["خرید دلار", "coins", _open_board.bind("shop")],
 			["دفترچه‌ی حساب", "book", _open_board.bind("ledger")],
+			["خونواده", "family", _open_board.bind("kin")],
 			["دیوار خونواده", "people", func():
 				close()
 				if boards.has("family"):
@@ -337,6 +342,18 @@ func _actions(b: Building) -> Array:
 	if b is Tannery:
 		return [["چرم‌ها رو بفروش  %s+ دلار" % UiTheme.fa(b.leather * b.price()), "coins", func():
 			_sold(b.sell_all()), b.leather <= 0]]
+	if b is Coop:
+		return [["تخم‌مرغ‌ها رو جمع کن  (%s تا)" % UiTheme.fa(mini(int(b.laid), b.cap() - b.eggs)), "egg", func():
+			b.collect()
+			save.call()
+			_refresh(), not b.can_collect()],
+			["تخم‌مرغ‌ها رو بفروش  %s+ دلار" % UiTheme.fa(b.eggs * Coop.EGG), "coins", func(): _sold(b.sell_all()), b.eggs <= 0]]
+	if b is SheepPen:
+		return [["پشم بچین  (%s بسته)" % UiTheme.fa(int(roundf(b.flock() * b.fleece))), "sheep", func():
+			b.shear()
+			save.call()
+			_refresh(), not b.can_shear()],
+			["پشم‌ها رو بفروش  %s+ دلار" % UiTheme.fa(b.wool * SheepPen.WOOL), "coins", func(): _sold(b.sell_all()), b.wool <= 0]]
 	var price: int = HerdUI.HAY_PRICE[day.season()]
 	if b is Silo or b is HayShed or b is Barn or b is Feedlot:
 		return [["یونجه بخر  %s دلار" % UiTheme.fa(price), "hay", func():
@@ -360,6 +377,19 @@ func _actions(b: Building) -> Array:
 		return [["بازار", "market", _open_board.bind("market")]]
 	if b is HorseStable or b is Corral:
 		return [["اسب‌ها", "horse", _open_board.bind("horses")]]
+	if b is Blacksmith:
+		var acts := []
+		for which in ["saddle", "bridle"]:
+			var n := Gear.next(which)
+			if n.is_empty():
+				continue
+			acts.append(["%s بساز  (%s چرم، %s دلار)" % [n[0], UiTheme.fa(n[1]), UiTheme.fa(n[2])], "leather", func():
+				var made := Gear.make(world, which, builder)
+				if made != "" and boards.has("herd"):
+					boards.herd.notify("آهنگر برات «%s» ساخت؛ %s" % [made, "اسبت تندتر می‌تازه" if which == "saddle" else "اسبت تو مسابقه دیرتر نفس کم میاره"])
+				save.call()
+				_refresh(), not Gear.can_make(world, which, builder.money)])
+		return acts
 	if b is RodeoArena or b is Watchtower or b is Kennel:
 		return [["رنچ", "star", _open_board.bind("progress")]]
 	return []

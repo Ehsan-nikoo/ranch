@@ -45,6 +45,11 @@ var photo := Photo.new()
 var orders := Orders.new()
 var trips := Trips.new()
 var births := Births.new()
+var roundup := Roundup.new()
+var wildlife := Wildlife.new()
+var kin := Family.new()
+var contest := Contest.new()
+var stall := Stall.new()
 var bank := Bank.new()
 var warnings := Warnings.new()
 var daily := Daily.new()
@@ -138,6 +143,9 @@ func _ready() -> void:
 	if _arg("dairy", "") != "":  # test: a dairy part way through a cheese and a tannery with hides in (--board=Creamery)
 		layout.append([Creamery, Vector3(30, 0, -12), 0.0, int(_arg("dairy", "1")), [0.0, 0.0, false, [10, 2, 1, "cheese", 3.0, -1]]])
 		layout.append([Tannery, Vector3(42, 0, 4), 0.0, int(_arg("dairy", "1")), [0.0, 0.0, false, [3, 2, 1.0]]])
+	if _arg("flock", "") != "":  # test: --flock=N a hen house and a sheepfold at level N, eggs laid and fleece grown (--board=Coop)
+		layout.append([Coop, Vector3(30, 0, -12), 0.0, int(_arg("flock", "1")), [0.0, 0.0, false, [4, 12.0]]])
+		layout.append([SheepPen, Vector3(44, 0, 6), 0.0, int(_arg("flock", "1")), [0.0, 0.0, false, [0, 0.9]]])
 	for b in layout:
 		var node: Building = b[0].new()
 		node.position = b[1]
@@ -448,6 +456,7 @@ func _ready() -> void:
 			if _arg("wild", "") in ["go", "bot"]:
 				get_tree().create_timer(0.5).timeout.connect(func(): wild._start())).call_deferred()
 	horse_ui.builder = builder
+	horse_ui.ride = ride.ride_horse
 	add_child(horse_ui)
 	building_ui.horses = horses
 	building_ui.boards = {herd = herd_ui, breed = breed_ui, workers = workers_ui, market = market_ui, progress = progress_ui, horses = horse_ui}
@@ -727,6 +736,10 @@ func _ready() -> void:
 		if t:
 			t.add_hides(n))
 	Field.builder = builder
+	Coop.day = day
+	Coop.builder = builder
+	SheepPen.day = day
+	SheepPen.builder = builder
 	Field.day = day
 	Field.notify = herd_ui.notify
 	ride.rig = rig
@@ -740,10 +753,105 @@ func _ready() -> void:
 	photo.builder = builder
 	add_child(photo)
 	ride.on_photo = photo.open
+	ride.on_roundup = roundup.start
+	Gear.from_save(saved.get("gear", []))
 	add_child(ride)
+	roundup.ride = ride
+	roundup.herd = herd
+	roundup.land = land
+	roundup.builder = builder
+	roundup.day = day
+	roundup.progress = progress
+	roundup.notify = herd_ui.notify
+	roundup.from_save(saved.get("roundup", {}))
+	add_child(roundup)
+	if _arg("roundup", "") != "":  # test: --roundup=1 in the saddle, the cows scattered; --roundup=win: and then all of them driven home
+		(func():
+			ride.open()
+			await get_tree().process_frame
+			roundup.start()
+			print("ROUNDUP cows ", roundup._cows.size(), " home at ", roundup._home)
+			if _arg("roundup", "") == "win":
+				await get_tree().create_timer(2.0).timeout
+				for c in roundup._cows:
+					c.pos = roundup._home + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
+				var m0 := builder.money
+				await get_tree().create_timer(0.5).timeout
+				print("ROUNDUP done going=", roundup.going(), " money +", builder.money - m0, " held left ", herd.cows.filter(func(c): return c.has("held")).size())).call_deferred()
+	if _arg("gear", "") != "":  # test: --gear=1 a full set of gear and a trained horse
+		Gear.saddle = 3
+		Gear.bridle = 3
 	ride.from_save(saved.get("ride", {}))
 	builder.bar_button("سواری", ride.open, "horse")
 	builder.bar_button("عکس گرفتن", photo.open, "camera")
+	wildlife.day = day
+	wildlife.herd = herd
+	wildlife.land = land
+	wildlife.builder = builder
+	wildlife.progress = progress
+	wildlife.rig = rig
+	wildlife.notify = herd_ui.notify
+	wildlife.photo = photo.open
+	wildlife.from_save(saved.get("wildlife", {}))
+	add_child(wildlife)
+	photo.on_shot = wildlife.snap
+	kin.day = day
+	kin.builder = builder
+	kin.progress = progress
+	kin.notify = herd_ui.notify
+	kin.from_save(saved.get("kin", {}))
+	add_child(kin)
+	legacy.kin = kin
+	building_ui.boards.kin = kin
+	if _arg("kin", "") != "":  # test: --kin=1 the family board; --kin=wed married to the first; --kin=kids married, two children (one 13) and a third being born
+		(func():
+			var a := _arg("kin", "")
+			if a != "1":
+				kin.marry(0)
+			if a == "kids":
+				kin.kids = [{name = "آرش", born = day.day - 13 * 12}, {name = "مهتاب", born = day.day - 6 * 12}]
+				kin.next_kid = day.day
+				kin.new_day(day.day)
+				print("KIN knack ", Family.knack, " level ", Legacy.level(Family.knack), " heir ", kin.heir())
+				return
+			kin.toggle()).call_deferred()
+	if _arg("wildlife", "") != "":  # test: --wildlife=deer a group of deer comes; --wildlife=deer,shoot camera over and a picture taken; --wildlife=board the book open
+		(func():
+			var a := _arg("wildlife", "").split(",")
+			if a[0] == "all":  # every kind lined up in front of the camera
+				var i := 0
+				for k in Wildlife.KINDS:
+					var g = wildlife.come(k[0])
+					g.node.position = Vector3(-20 + i * 6.0, 0, 34)
+					for c in g.kids:
+						c.node.position = Vector3(0, 0, 0) if k[0] != "eagle" else c.node.position
+						c.target = c.node.position
+						c.wait = 999.0
+						c.node.rotation.y = 0.5
+					i += 1
+				rig.target = Vector3(1, 0, 34)
+				rig.dist = 30.0
+				rig.yaw = 0.0
+				rig.snap()
+				return
+			if a[0] == "board":
+				for k in Wildlife.KINDS.slice(0, 3):
+					wildlife.seen[k[0]] = 1
+				wildlife.come("bison")
+				wildlife.toggle()
+				return
+			var g = wildlife.come(a[0])
+			print("WILDLIFE came ", a[0], " at ", g.centre if g else null)
+			if a.size() > 1 and g:
+				wildlife._go(g)
+				rig.snap()
+				await get_tree().create_timer(2.0).timeout
+				rig.target = g.kids[0].node.global_position * Vector3(1, 0, 1)
+				await get_tree().create_timer(1.0).timeout
+				var m0 := builder.money
+				await photo.shoot()
+				print("WILDLIFE shot seen ", wildlife.seen, " money +", builder.money - m0)
+				_save()).call_deferred()
 	orders.builder = builder
 	orders.herd = herd
 	orders.market = market
@@ -772,7 +880,54 @@ func _ready() -> void:
 	births.busy = func(): return ride.is_open() or photo.is_open() or orders.is_open() or trips.is_open() or people.is_open() or (tutorial != null and tutorial._box.visible)
 	add_child(births)
 	cow_ui.help = births.help
-	away.more = [orders.coming, trips.coming, births.coming]
+	contest.builder = builder
+	contest.progress = progress
+	contest.notify = herd_ui.notify
+	if _arg("contest", "") != "":  # test: --contest=1 it's Thursday evening, the contest on, $900 of cattle sold; --contest=end and then Friday's over
+		contest.shift = contest.starts(contest._week_of(contest.now())) + 20 * 3600.0 - contest.now()
+	contest.from_save(saved.get("contest", {}))
+	add_child(contest)
+	stall.builder = builder
+	stall.orders = orders
+	stall.notify = herd_ui.notify
+	stall.from_save(saved.get("stall", {}))
+	add_child(stall)
+	away.more = [orders.coming, trips.coming, births.coming, contest.coming, stall.coming]
+	if _arg("shear", "") != "":  # test: with --flock=N, collect and sell the eggs, shear and sell the wool
+		(func():
+			for b in get_children():
+				if b is Coop:
+					var n: int = b.collect()
+					print("SHEAR eggs collected ", n, " basket ", b.eggs, " ", b.sell_all())
+				if b is SheepPen:
+					var w: int = b.shear()
+					print("SHEAR wool ", w, " fleece ", b.fleece, " can ", b.can_shear(), " ", b.sell_all())).call_deferred()
+	if _arg("dump", "") == "save":  # test: --dump=save write the save a few seconds in
+		get_tree().create_timer(4.0).timeout.connect(func():
+			_save()
+			print("DUMP saved"))
+	if _arg("dump", "") != "":  # test: --dump=1 print the newer systems' saved state as loaded
+		print("DUMP kin ", kin.to_save(), "\nDUMP stall ", stall.to_save(), "\nDUMP contest ", contest.to_save(), "\nDUMP wildlife ", wildlife.to_save(), "\nDUMP gear ", Gear.to_save(), " knack ", Family.knack)
+	if _arg("stall", "") != "":  # test: --stall=1 the stall board, not rented; --stall=sell rented, goods on it, 4 sales' worth of time gone by
+		(func():
+			if _arg("stall", "") == "sell":
+				stall.level = 1
+				stall.stock = {cheese = 3, eggs = 10, wool = 2}
+				stall.last = Orders.now() - 4 * Stall.EVERY[0] - 5.0
+				stall._count()
+				print("STALL till ", stall.till, " left ", stall.stock, " sold ", stall.sold, " notice ", stall.coming())
+			stall.toggle()).call_deferred()
+	if _arg("contest", "") != "":
+		(func():
+			builder.add_money(900, "sale")
+			print("CONTEST ", contest.kind, " mine ", contest.mine, " theirs ", contest.theirs(), " of ", contest.target, " going ", contest.going(), " notices ", contest.coming())
+			if _arg("contest", "") == "end":
+				contest.mine = contest.target + 10
+				contest.shift += 30 * 3600.0
+				var m0 := builder.money
+				contest._tick()
+				print("CONTEST end paid ", contest.paid, " wins ", contest.wins, " money +", builder.money - m0, " going ", contest.going(), " next ", contest.coming())
+			contest.toggle()).call_deferred()
 	if _arg("orders", "") != "":  # test: --orders=1 three orders come in at once and the board opens (--orders=fill: and you have all they want)
 		(func():
 			orders.next_at = Orders.now() - 1.0
@@ -1323,6 +1478,7 @@ func _on_day(d: int) -> void:
 	fair.new_day(d)
 	wild.new_day(d)
 	horses.new_day(d)
+	kin.new_day(d)
 	legacy.new_day(d)
 	league.new_day(d)
 	_save()
@@ -1372,7 +1528,7 @@ func _state() -> Dictionary:
 				buildings[-1].append(n.kind)
 			elif n.has_method("extra"):  # what's going on inside: a field's crop, a dairy's stock
 				buildings[-1].append(n.extra())
-	return {saved_at = Time.get_unix_time_from_system(), yard = 2, money = builder.money, manor_box = Manor.box, roads = roads.to_save(), ride = ride.to_save(), orders = orders.to_save(), trips = trips.to_save(), decor = {name = Decor.ranch_name, paint = Building.wall_paint}, day = day.day, hour = day.hour, buildings = buildings, herd = herd.to_save(), market = market.to_save(), workers = workers.to_save(), progress = progress.to_save(), events = events.to_save(), weather = weather.to_save(), rival = rival.to_save(), ledger = ledger.to_save(), drive = drive.to_save(), delivery = delivery.to_save(), land = land.to_save(), goals = goals.to_save(), legacy = legacy.to_save(), horses = horses.to_save(), fair = fair.to_save(), festivals = festivals.to_save(), surprises = surprises.to_save(), wild = wild.to_save(), people = people.to_save(), league = league.to_save(), collection = collection.to_save(), bank = bank.to_save(), daily = daily.to_save(), away = away.to_save(), tutorial = tutorial.step if tutorial else 99}
+	return {saved_at = Time.get_unix_time_from_system(), yard = 2, money = builder.money, manor_box = Manor.box, roads = roads.to_save(), ride = ride.to_save(), gear = Gear.to_save(), roundup = roundup.to_save(), wildlife = wildlife.to_save(), kin = kin.to_save(), contest = contest.to_save(), stall = stall.to_save(), orders = orders.to_save(), trips = trips.to_save(), decor = {name = Decor.ranch_name, paint = Building.wall_paint}, day = day.day, hour = day.hour, buildings = buildings, herd = herd.to_save(), market = market.to_save(), workers = workers.to_save(), progress = progress.to_save(), events = events.to_save(), weather = weather.to_save(), rival = rival.to_save(), ledger = ledger.to_save(), drive = drive.to_save(), delivery = delivery.to_save(), land = land.to_save(), goals = goals.to_save(), legacy = legacy.to_save(), horses = horses.to_save(), fair = fair.to_save(), festivals = festivals.to_save(), surprises = surprises.to_save(), wild = wild.to_save(), people = people.to_save(), league = league.to_save(), collection = collection.to_save(), bank = bank.to_save(), daily = daily.to_save(), away = away.to_save(), tutorial = tutorial.step if tutorial else 99}
 
 
 # ---------- ground & grass ----------

@@ -5,6 +5,8 @@
 class_name Ride
 extends CanvasLayer
 
+signal closed
+
 const WALK := 4.5          # m/s, trotting
 const GALLOP := 10.0       # m/s, holding «تاخت»
 const BACK := 1.6          # m/s, stepping back
@@ -25,6 +27,9 @@ var horses: Horses
 var notify: Callable
 var save: Callable
 var on_photo: Callable     # photo mode, from the saddle
+var on_roundup: Callable   # round the herd up (Roundup), from the saddle
+var ride_id := -1          # the horse picked on the horses' board to ride; -1 = your best
+var horse: Dictionary = {} # the one under you now ({} = a plain bay of no one's)
 var shoes: Array = []      # [x, z] still lying on the ranch today
 var shoes_day := -1
 var found_today := 0
@@ -91,6 +96,8 @@ func _ready() -> void:
 	_bar.add_child(builder._button(Button.new(), "پیاده شو", close, "cancel"))
 	if on_photo.is_valid():
 		_bar.add_child(builder._button(Button.new(), "عکس", on_photo, "camera"))
+	if on_roundup.is_valid():
+		_bar.add_child(builder._button(Button.new(), "جمع کردن گله", on_roundup, "cow"))
 	_hint = UiTheme.plank(24, Control.PRESET_CENTER_BOTTOM)  # above «پیاده شو», clear of the notices up top
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hint.offset_top = -140
@@ -124,7 +131,8 @@ func open() -> void:
 	_keep = {dist = rig.dist, yaw = rig.yaw}
 	_horse = Cowboy.new()
 	_horse.skill = Cowboy.OWNER
-	_horse.coat = _best_coat()
+	horse = _pick_horse()
+	_horse.coat = int(horse.get("coat", 0))
 	var p := rig.target
 	p.y = 0.0
 	if not land.is_open(p) or _blocked(p):
@@ -143,7 +151,7 @@ func open() -> void:
 	_pad.visible = true
 	_gallop_btn.visible = true
 	_bar.visible = true
-	_say("با دسته‌ی پایین چپ حرکت کن؛ «تاخت» رو نگه دار تا تند بری.\nنعل‌های طلایی رو پیدا کن!", 7.0)
+	_say(("سوار «%s» شدی. " % horse.name if not horse.is_empty() else "") + "با دسته‌ی پایین چپ حرکت کن؛ «تاخت» رو نگه دار تا تند بری.\nنعل‌های طلایی رو پیدا کن! هرچی بتازی، اسبت تمرین‌کرده‌تر می‌شه.", 7.0)
 	_show_count()
 	Sfx.play("whistle", -6.0)
 
@@ -166,20 +174,33 @@ func close() -> void:
 	rig.dist = maxf(float(_keep.get("dist", 30.0)), 24.0)
 	speed = 0.0
 	builder.hide_bar(false)
+	horse = {}
+	closed.emit()
 	if save.is_valid():
 		save.call()
 
 
-## The horse you ride: the best of your own if you have any, else a plain bay.
-func _best_coat() -> int:
-	var best := -1
-	var coat := 0
-	if horses:
-		for h in horses.list:
-			if h.age >= Horses.ADULT and h.stars > best:
-				best = h.stars
-				coat = h.coat
-	return coat
+## Into the saddle of this one (from the horses' board).
+func ride_horse(h: Dictionary) -> void:
+	ride_id = int(h.id)
+	if is_open():
+		close()
+	open()
+
+
+## The horse you ride: the one you picked, else the best of your own, else {} (a plain bay).
+func _pick_horse() -> Dictionary:
+	if horses == null:
+		return {}
+	var ok := horses.list.filter(func(h): return h.age >= Horses.ADULT and not Horses.wild(h))
+	for h in ok:
+		if int(h.id) == ride_id:
+			return h
+	var best := {}
+	for h in ok:
+		if best.is_empty() or h.stars > best.stars or (h.stars == best.stars and Horses.trained(h) > Horses.trained(best)):
+			best = h
+	return best
 
 
 func _say(text: String, secs: float) -> void:
@@ -268,7 +289,7 @@ func _process(delta: float) -> void:
 	(_gallop_btn as Stick).pressed = galloping
 	var want := 0.0
 	if s.y < -0.15:
-		want = -s.y * (GALLOP if galloping else WALK)
+		want = -s.y * (GALLOP * Gear.ride_mul() if galloping else WALK)
 	elif s.y > 0.4:
 		want = -BACK
 	speed = move_toward(speed, want, delta * (6.0 if absf(want) > absf(speed) else 9.0))
@@ -285,8 +306,12 @@ func _process(delta: float) -> void:
 		to = tx if not _blocked(tx) else (tz if not _blocked(tz) else _horse.position)
 		if to == _horse.position:
 			speed *= 0.5
+	var moved := _horse.position.distance_to(to)
 	_horse.position = to
 	_horse.rotation.y = _heading
+	if speed > WALK + 1.0 and not horse.is_empty() and Horses.exercise(horse, moved):  # galloping trains the horse
+		horses.version += 1
+		_say("«%s» تمرین‌کرده‌تر شد: %s از ۱۰۰" % [horse.name, UiTheme.fa(int(Horses.trained(horse)))], 3.0)
 	_horse.walk(delta, absf(speed))
 	# the camera rides along behind
 	rig.target = _horse.position
@@ -299,7 +324,7 @@ func _process(delta: float) -> void:
 func _shy(delta: float) -> void:
 	var hp := _horse.position
 	for c in herd.alive():
-		if c.get("inside", false):
+		if c.get("inside", false) or c.get("penned", false):
 			continue
 		var d: Vector3 = c.pos - hp
 		d.y = 0.0

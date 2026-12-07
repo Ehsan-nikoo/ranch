@@ -709,10 +709,66 @@ def trip(d, k):  # trips: an old map with a dotted trail ending at a red cross
     d.line([k(54), k(16), k(44), k(26)], fill=(150, 50, 35, 255), width=k(4))
 
 
+def egg(d, k):  # the hen house: a brown egg in a little nest of straw
+    d.ellipse([k(18), k(6), k(46), k(46)], fill=(225, 190, 140, 255), outline=INK, width=k(3))
+    d.pieslice([k(6), k(30), k(58), k(62)], 0, 180, fill=(200, 160, 70, 255), outline=INK, width=k(3))
+    for x in range(12, 54, 7):
+        d.line([k(x), k(48), k(x + 5), k(58)], fill=INK, width=k(2))
+
+
+def sheep(d, k):  # the sheepfold: a woolly sheep side on, black face and legs
+    for cx, cy in ((20, 30), (30, 24), (40, 30), (26, 38), (38, 38), (46, 32)):
+        d.ellipse([k(cx - 10), k(cy - 9), k(cx + 10), k(cy + 9)], fill=CREAM, outline=INK, width=k(3))
+    d.ellipse([k(46), k(18), k(60), k(36)], fill=INK)
+    for x in (22, 30, 40, 48):
+        d.line([k(x), k(44), k(x), k(58)], fill=INK, width=k(4))
+
+
+def paw(d, k):  # wild animals: a deer's head with antlers
+    d.polygon([(k(22), k(30)), (k(42), k(30)), (k(36), k(58)), (k(28), k(58))], fill=CREAM, outline=INK)
+    d.ellipse([k(14), k(26), k(24), k(36)], fill=CREAM, outline=INK, width=k(2))
+    d.ellipse([k(40), k(26), k(50), k(36)], fill=CREAM, outline=INK, width=k(2))
+    for s in (-1, 1):
+        x0 = 32 + s * 6
+        d.line([k(x0), k(30), k(x0 + s * 10), k(8)], fill=INK, width=k(4))
+        d.line([k(x0 + s * 5), k(20), k(x0 + s * 16), k(16)], fill=INK, width=k(3))
+        d.line([k(x0 + s * 8), k(13), k(x0 + s * 4), k(4)], fill=INK, width=k(3))
+    d.ellipse([k(29), k(52), k(35), k(58)], fill=INK)
+
+
+def family(d, k):  # the family: two grown-ups and a child, holding hands
+    for cx, top, r in ((16, 12, 7), (48, 12, 7), (32, 30, 5)):
+        d.ellipse([k(cx - r), k(top), k(cx + r), k(top + 2 * r)], fill=CREAM, outline=INK, width=k(3))
+    d.polygon([(k(8), k(60)), (k(10), k(28)), (k(22), k(28)), (k(24), k(60))], fill=(150, 50, 35, 255), outline=INK)
+    d.polygon([(k(40), k(60)), (k(42), k(28)), (k(54), k(28)), (k(56), k(60))], fill=(90, 120, 150, 255), outline=INK)
+    shape(d, [(26, 60), (27, 41), (37, 41), (38, 60)], k)
+    d.line([k(22), k(40), k(27), k(46)], fill=INK, width=k(3))
+    d.line([k(42), k(40), k(37), k(46)], fill=INK, width=k(3))
+
+
+def contest(d, k):  # the weekend contest: two crossed flags, red and blue
+    d.line([k(10), k(60), k(40), k(6)], fill=INK, width=k(4))
+    d.line([k(54), k(60), k(24), k(6)], fill=INK, width=k(4))
+    d.polygon([(k(38), k(8)), (k(58), k(12)), (k(52), k(22)), (k(33), k(18))], fill=(150, 50, 35, 255), outline=INK)
+    d.polygon([(k(26), k(8)), (k(6), k(12)), (k(12), k(22)), (k(31), k(18))], fill=(90, 120, 150, 255), outline=INK)
+    d.ellipse([k(26), k(34), k(38), k(46)], fill=(200, 150, 40, 255), outline=INK, width=k(2))
+
+
+def stall(d, k):  # the town stall: a market booth with a striped awning
+    shape(d, [(8, 30), (56, 30), (56, 60), (8, 60)], k)
+    for i in range(6):
+        x = 4 + i * 9.4
+        d.polygon([(k(x), k(14)), (k(x + 9.4), k(14)), (k(x + 9.4), k(28)), (k(x), k(28))], fill=(150, 50, 35, 255) if i % 2 == 0 else CREAM, outline=INK)
+    d.line([k(4), k(14), k(60), k(14)], fill=INK, width=k(3))
+    d.rectangle([k(12), k(40), k(52), k(46)], fill=(200, 150, 40, 255), outline=INK, width=k(2))
+    for x in (18, 30, 44):
+        d.ellipse([k(x - 4), k(33), k(x + 4), k(41)], fill=(225, 180, 80, 255), outline=INK, width=k(2))
+
+
 if len(sys.argv) == 1:
     button()
     panel()
-for n, f in dict(land=land, market=market, hay=hay, cow=cow, barn=barn, house=house, silo=silo, windmill=windmill, build=build, rotate=rotate, cancel=cancel, place=place, vet=vet, vaccine=vaccine, worker=worker, star=star, stable=stable, smithy=smithy, rodeo=rodeo, pond=pond, kennel=kennel, tower=tower, feedlot=feedlot, saloon=saloon, train=train, corral=corral, horse=horse, gear=gear, arrow=arrow, gift=gift, trophy=trophy, book=book, party=party, flower=flower, brush=brush, sign=sign, people=people, rank=rank, manor=manor, coins=coins, road=road, camera=camera, field=field, cheese=cheese, butter=butter, milk=milk, leather=leather, order=order, trip=trip).items():
+for n, f in dict(land=land, market=market, hay=hay, cow=cow, barn=barn, house=house, silo=silo, windmill=windmill, build=build, rotate=rotate, cancel=cancel, place=place, vet=vet, vaccine=vaccine, worker=worker, star=star, stable=stable, smithy=smithy, rodeo=rodeo, pond=pond, kennel=kennel, tower=tower, feedlot=feedlot, saloon=saloon, train=train, corral=corral, horse=horse, gear=gear, arrow=arrow, gift=gift, trophy=trophy, book=book, party=party, flower=flower, brush=brush, sign=sign, people=people, rank=rank, manor=manor, coins=coins, road=road, camera=camera, field=field, cheese=cheese, butter=butter, milk=milk, leather=leather, order=order, trip=trip, egg=egg, sheep=sheep, paw=paw, family=family, contest=contest, stall=stall).items():
     if len(sys.argv) > 1 and n not in sys.argv[1:]:
         continue
     icon(n, f)

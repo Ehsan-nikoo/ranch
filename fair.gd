@@ -317,7 +317,7 @@ func _race_setup() -> void:
 	if h.is_empty():
 		_text.text = "اسب بزرگی نداری؛ یه اسب کرایه‌ای %s می‌کشه." % Horses.stars_text(2)
 	else:
-		_text.text = "با «%s» (%s، %s) می‌ری؟ ستاره‌ی بیشتر یعنی تندتر. دکمه‌ی «تند برو!» رو نگه داری تاخت می‌ره، ولی نفسش که تموم شه یه مدت فقط یورتمه می‌ره؛ نفسش رو برای آخر نگه دار." % [h.name, Horses.COAT_NAMES[h.coat], Horses.stars_text(h.stars)]
+		_text.text = "با «%s» (%s، %s%s) می‌ری؟ ستاره‌ی بیشتر یعنی تندتر. دکمه‌ی «تند برو!» رو نگه داری تاخت می‌ره، ولی نفسش که تموم شه یه مدت فقط یورتمه می‌ره؛ نفسش رو برای آخر نگه دار." % [h.name, Horses.COAT_NAMES[h.coat], Horses.stars_text(h.stars), "، تمرین %s از ۱۰۰" % UiTheme.fa(int(Horses.trained(h))) if Horses.trained(h) >= 1.0 else ""]
 	var opts := [["برو مسابقه  %s دلار" % UiTheme.fa(RACE_FEE), "horse", _race_start.bind(h), builder.money < RACE_FEE]]
 	if hs.size() > 1:
 		opts.append(["یه اسب دیگه", "rotate", func():
@@ -344,6 +344,7 @@ func _race_start(h: Dictionary) -> void:
 			stars = clampi(roundi(base + 0.8), 2, 5)
 		racers.append(_racer(names[i], owner, stars, _rng.randi() % Cowboy.COMMON, false))
 	var me := _racer(h.get("name", "کرایه‌ای"), "تو", h.get("stars", 2), h.get("coat", 0), true)
+	me.bonus = Horses.train_pace(h) + Gear.race_pace()  # its training and your saddle
 	racers.insert(_rng.randi_range(1, 3), me)
 	t = -1.6
 	_after = -1.0
@@ -381,14 +382,14 @@ func _race_step(delta: float) -> void:
 				flat = r.breath > 0.6 or (r.x > TRACK * 0.72 and r.breath > 0.0)
 		else:  # the others canter, then go flat out from their own point on, some keeping a little breath back
 			flat = r.x > TRACK * r.kick and r.breath > r.save
-		var v: float = (pace(r.stars) + (0.3 * Legacy.level("rider") if r.me else 0.0)) * r.form
+		var v: float = (pace(r.stars) + (0.3 * Legacy.level("rider") + r.get("bonus", 0.0) if r.me else 0.0)) * r.form
 		if r.tired > 0.0:
 			r.tired -= delta
 			v *= 0.62
 			r.breath = minf(1.0, r.breath + REGAIN * 1.5 * delta)
 		elif flat and r.breath > 0.0:
 			v *= SPRINT
-			r.breath -= DRAIN * delta
+			r.breath -= DRAIN * delta * (Gear.race_drain() if r.me else 1.0)
 			if r.breath <= 0.0:
 				r.breath = 0.0
 				r.tired = TIRED
