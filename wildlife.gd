@@ -44,14 +44,11 @@ var _panel: PanelContainer
 var _sum := UiTheme.label("", 24)
 var _grid := GridContainer.new()
 var _now := VBoxContainer.new()
-var _mat: StandardMaterial3D
-var _meshes := {}
 
 
 func _ready() -> void:
 	layer = 3
 	_rng.randomize()
-	_mat = Critters.material()
 	builder.bar_button("حیوون‌های دشت", toggle, "paw")
 	_dim = UiTheme.dim(toggle)
 	_panel = UiTheme.board()
@@ -164,13 +161,11 @@ func come(id: String, now := -1.0) -> Variant:
 	var g := {kind = id, node = node, kids = [], centre = at, until = now + _rng.randf_range(1.6, 3.2), leaving = false, gone = false, left = 0.0}
 	var n := _rng.randi_range(k[5][0], k[5][1])
 	for i in n:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _mesh(id)
-		mi.material_override = _mat
+		var mi := _make(id)
 		mi.position = _spot(g) if id != "eagle" else Vector3(14, 20, 0)
 		mi.rotation.y = _rng.randf() * TAU
-		if id == "bison":
-			mi.scale = Vector3.ONE * _rng.randf_range(0.85, 1.1)
+		if id in ["bison", "deer", "sheep"]:
+			mi.scale *= _rng.randf_range(0.88, 1.08)
 		node.add_child(mi)
 		g.kids.append({node = mi, target = mi.position, wait = _rng.randf_range(0.0, 4.0), t = _rng.randf() * TAU})
 	_groups.append(g)
@@ -242,6 +237,7 @@ func _move(g: Dictionary, delta: float) -> void:
 			c.wait -= delta
 			if g.kind == "rabbit":
 				n.position.y = 0.0
+			n.set_instance_shader_parameter("amp", 0.0)
 			continue
 		var d: Vector3 = c.target - n.position
 		if g.kind != "eagle":
@@ -255,6 +251,9 @@ func _move(g: Dictionary, delta: float) -> void:
 		n.position += d.normalized() * minf(walk * delta, d.length())
 		if g.kind == "rabbit":
 			n.position.y = absf(sin(c.t * 9.0)) * 0.18
+		elif g.kind != "eagle":  # legs swing with the pace, a long stride for the big ones
+			n.set_instance_shader_parameter("amp", 0.32 if walk < 2.0 else 0.45)
+			n.set_instance_shader_parameter("phase", c.t * walk * 7.0 / maxf(0.6, n.scale.x * _stride(g.kind)))
 
 
 func around() -> Array:
@@ -414,166 +413,20 @@ func from_save(d: Dictionary) -> void:
 	_first = bool(d.get("first", true))
 
 
-# --- the animals, built from boxes (each faces +Z, feet at y = 0) ---------------------------------
+# --- the animals (the baked models in Beasts) ------------------------------------------------------
 
-func _mesh(id: String) -> Mesh:
-	if not _meshes.has(id):
-		match id:
-			"rabbit": _meshes[id] = _rabbit()
-			"deer": _meshes[id] = _deer()
-			"fox": _meshes[id] = _fox()
-			"jackal": _meshes[id] = _jackal()
-			"eagle": _meshes[id] = _eagle()
-			"bison": _meshes[id] = _bison()
-			"elk": _meshes[id] = _elk()
-			_: _meshes[id] = _wolf()
-	return _meshes[id]
+## A jackal is the wolf, smaller and sandy; the white wolf is the wolf washed out to white.
+func _make(id: String) -> MeshInstance3D:
+	match id:
+		"jackal":
+			var j := Beasts.make("wolf", Color(1.05, 0.86, 0.6))
+			j.scale = Vector3.ONE * 0.72
+			return j
+		"wolf":
+			return Beasts.make("wolf", Color.WHITE, 1.75)
+	return Beasts.make(id)
 
 
-static func _begin() -> SurfaceTool:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return st
-
-
-static func _end(st: SurfaceTool) -> Mesh:
-	st.generate_normals()
-	return st.commit()
-
-
-static func _legs(st: SurfaceTool, w: float, h: float, x: float, z: float, c: Color) -> void:
-	for sx in [-x, x]:
-		for sz in [-z, z]:
-			Critters._part(st, Vector3(w, h, w), Vector3(sx, h * 0.5, sz), c)
-
-
-static func _rabbit() -> Mesh:
-	var st := _begin()
-	var c := Color(0.56, 0.46, 0.36)
-	Critters._part(st, Vector3(0.2, 0.18, 0.3), Vector3(0, 0.14, 0), c)
-	Critters._part(st, Vector3(0.14, 0.14, 0.14), Vector3(0, 0.25, 0.16), c)
-	for x in [-0.035, 0.035]:
-		Critters._part(st, Vector3(0.035, 0.17, 0.03), Vector3(x, 0.39, 0.14), c, Vector3(-0.2, 0, x * 3.0))
-	Critters._part(st, Vector3(0.08, 0.08, 0.06), Vector3(0, 0.18, -0.17), Color(0.95, 0.94, 0.9))
-	Critters._part(st, Vector3(0.03, 0.03, 0.02), Vector3(0, 0.25, 0.235), Color(0.85, 0.55, 0.55))
-	for x in [-0.07, 0.07]:
-		Critters._part(st, Vector3(0.06, 0.06, 0.14), Vector3(x, 0.03, 0.06), c)
-	return _end(st)
-
-
-static func _deer() -> Mesh:
-	var st := _begin()
-	var c := Color(0.66, 0.46, 0.27)
-	var belly := Color(0.9, 0.84, 0.72)
-	Critters._part(st, Vector3(0.38, 0.42, 1.05), Vector3(0, 0.98, 0), c)
-	Critters._part(st, Vector3(0.3, 0.1, 0.8), Vector3(0, 0.77, 0), belly)
-	Critters._part(st, Vector3(0.17, 0.5, 0.17), Vector3(0, 1.32, 0.48), c, Vector3(0.45, 0, 0))
-	Critters._part(st, Vector3(0.17, 0.19, 0.34), Vector3(0, 1.6, 0.66), c)
-	Critters._part(st, Vector3(0.09, 0.08, 0.06), Vector3(0, 1.58, 0.84), Color(0.12, 0.1, 0.09))
-	for e in [-1.0, 1.0]:
-		Critters._part(st, Vector3(0.16, 0.05, 0.08), Vector3(0.13 * e, 1.72, 0.6), c, Vector3(0, 0, 0.5 * e))
-	Critters._part(st, Vector3(0.12, 0.16, 0.06), Vector3(0, 1.06, -0.55), belly, Vector3(-0.4, 0, 0))
-	_legs(st, 0.07, 0.78, 0.13, 0.4, c)
-	return _end(st)
-
-
-static func _fox() -> Mesh:
-	var st := _begin()
-	var c := Color(0.86, 0.42, 0.12)
-	var white := Color(0.95, 0.93, 0.88)
-	var black := Color(0.14, 0.1, 0.08)
-	Critters._part(st, Vector3(0.22, 0.22, 0.56), Vector3(0, 0.36, 0), c)
-	Critters._part(st, Vector3(0.2, 0.18, 0.2), Vector3(0, 0.47, 0.34), c)
-	Critters._part(st, Vector3(0.1, 0.08, 0.14), Vector3(0, 0.43, 0.49), white)
-	Critters._part(st, Vector3(0.04, 0.04, 0.03), Vector3(0, 0.45, 0.57), black)
-	for x in [-0.06, 0.06]:
-		Critters._part(st, Vector3(0.06, 0.1, 0.03), Vector3(x, 0.6, 0.32), black)
-	Critters._part(st, Vector3(0.13, 0.13, 0.42), Vector3(0, 0.33, -0.44), c, Vector3(0.45, 0, 0))
-	Critters._part(st, Vector3(0.1, 0.1, 0.1), Vector3(0, 0.23, -0.62), white, Vector3(0.45, 0, 0))
-	_legs(st, 0.055, 0.26, 0.07, 0.2, black)
-	return _end(st)
-
-
-static func _jackal() -> Mesh:
-	var st := _begin()
-	var c := Color(0.62, 0.53, 0.4)
-	var dark := Color(0.4, 0.33, 0.25)
-	Critters._part(st, Vector3(0.26, 0.28, 0.66), Vector3(0, 0.5, 0), c)
-	Critters._part(st, Vector3(0.18, 0.1, 0.5), Vector3(0, 0.66, -0.02), dark)
-	Critters._part(st, Vector3(0.22, 0.2, 0.22), Vector3(0, 0.64, 0.4), c)
-	Critters._part(st, Vector3(0.11, 0.09, 0.16), Vector3(0, 0.6, 0.57), c)
-	Critters._part(st, Vector3(0.04, 0.04, 0.03), Vector3(0, 0.62, 0.65), Color(0.1, 0.08, 0.07))
-	for x in [-0.065, 0.065]:
-		Critters._part(st, Vector3(0.06, 0.12, 0.03), Vector3(x, 0.8, 0.38), dark)
-	Critters._part(st, Vector3(0.1, 0.1, 0.34), Vector3(0, 0.45, -0.46), dark, Vector3(0.7, 0, 0))
-	_legs(st, 0.06, 0.38, 0.08, 0.24, c)
-	return _end(st)
-
-
-static func _eagle() -> Mesh:
-	var st := _begin()
-	var c := Color(0.32, 0.22, 0.14)
-	var white := Color(0.96, 0.95, 0.92)
-	Critters._part(st, Vector3(0.24, 0.2, 0.6), Vector3(0, 0, 0), c)
-	Critters._part(st, Vector3(0.18, 0.18, 0.2), Vector3(0, 0.04, 0.36), white)
-	Critters._part(st, Vector3(0.06, 0.06, 0.1), Vector3(0, 0.0, 0.5), Color(0.95, 0.72, 0.15))
-	Critters._part(st, Vector3(0.3, 0.04, 0.22), Vector3(0, 0, -0.4), white)
-	for s in [-1.0, 1.0]:
-		Critters._part(st, Vector3(0.9, 0.04, 0.42), Vector3(0.52 * s, 0.03, 0.02), c, Vector3(0, 0, 0.08 * s))
-		Critters._part(st, Vector3(0.22, 0.03, 0.3), Vector3(1.05 * s, 0.06, -0.04), Color(0.22, 0.15, 0.1))
-	return _end(st)
-
-
-static func _bison() -> Mesh:
-	var st := _begin()
-	var c := Color(0.36, 0.24, 0.14)
-	var shag := Color(0.24, 0.16, 0.1)
-	var horn := Color(0.15, 0.13, 0.12)
-	Critters._part(st, Vector3(0.95, 1.0, 1.9), Vector3(0, 1.15, -0.1), c)
-	Critters._part(st, Vector3(1.15, 1.3, 0.8), Vector3(0, 1.35, 0.55), shag)
-	Critters._part(st, Vector3(0.85, 0.5, 0.8), Vector3(0, 2.05, 0.45), shag)
-	Critters._part(st, Vector3(0.6, 0.62, 0.55), Vector3(0, 1.0, 1.15), shag, Vector3(0.3, 0, 0))
-	Critters._part(st, Vector3(0.3, 0.4, 0.2), Vector3(0, 0.62, 1.15), shag)
-	for s in [-1.0, 1.0]:
-		Critters._part(st, Vector3(0.2, 0.08, 0.08), Vector3(0.36 * s, 1.32, 1.12), horn, Vector3(0, 0, -0.6 * s))
-	Critters._part(st, Vector3(0.06, 0.4, 0.06), Vector3(0, 1.2, -1.07), c, Vector3(-0.3, 0, 0))
-	_legs(st, 0.18, 0.7, 0.3, 0.65, shag)
-	return _end(st)
-
-
-static func _elk() -> Mesh:
-	var st := _begin()
-	var c := Color(0.52, 0.36, 0.22)
-	var neck := Color(0.32, 0.22, 0.14)
-	var pale := Color(0.85, 0.76, 0.6)
-	var bone := Color(0.86, 0.8, 0.68)
-	Critters._part(st, Vector3(0.6, 0.65, 1.6), Vector3(0, 1.45, 0), c)
-	Critters._part(st, Vector3(0.5, 0.5, 0.3), Vector3(0, 1.5, -0.72), pale)
-	Critters._part(st, Vector3(0.3, 0.75, 0.3), Vector3(0, 1.95, 0.75), neck, Vector3(0.5, 0, 0))
-	Critters._part(st, Vector3(0.26, 0.28, 0.52), Vector3(0, 2.32, 1.02), neck)
-	Critters._part(st, Vector3(0.12, 0.1, 0.08), Vector3(0, 2.28, 1.3), Color(0.12, 0.1, 0.09))
-	for s in [-1.0, 1.0]:  # big branching antlers
-		Critters._part(st, Vector3(0.06, 0.9, 0.06), Vector3(0.3 * s, 2.85, 0.82), bone, Vector3(-0.35, 0, -0.55 * s))
-		Critters._part(st, Vector3(0.05, 0.7, 0.05), Vector3(0.62 * s, 3.3, 0.62), bone, Vector3(-0.5, 0, -0.25 * s))
-		for i in 3:
-			var y := 2.85 + i * 0.28
-			Critters._part(st, Vector3(0.04, 0.34, 0.04), Vector3((0.36 + i * 0.12) * s, y + 0.1, 0.95 - i * 0.1), bone, Vector3(0.7, 0, -0.2 * s))
-	_legs(st, 0.11, 1.12, 0.2, 0.58, neck)
-	return _end(st)
-
-
-static func _wolf() -> Mesh:
-	var st := _begin()
-	var c := Color(0.93, 0.94, 0.96)
-	var grey := Color(0.78, 0.8, 0.84)
-	Critters._part(st, Vector3(0.34, 0.38, 0.95), Vector3(0, 0.68, 0), c)
-	Critters._part(st, Vector3(0.4, 0.44, 0.34), Vector3(0, 0.74, 0.34), c)
-	Critters._part(st, Vector3(0.28, 0.28, 0.3), Vector3(0, 0.9, 0.6), c)
-	Critters._part(st, Vector3(0.15, 0.13, 0.2), Vector3(0, 0.84, 0.82), grey)
-	Critters._part(st, Vector3(0.06, 0.05, 0.04), Vector3(0, 0.87, 0.93), Color(0.1, 0.09, 0.09))
-	for x in [-0.08, 0.08]:
-		Critters._part(st, Vector3(0.07, 0.14, 0.04), Vector3(x, 1.09, 0.56), grey)
-		Critters._part(st, Vector3(0.04, 0.03, 0.02), Vector3(x * 0.8, 0.95, 0.755), Color(0.85, 0.7, 0.2))
-	Critters._part(st, Vector3(0.14, 0.14, 0.52), Vector3(0, 0.6, -0.66), c, Vector3(0.6, 0, 0))
-	_legs(st, 0.09, 0.5, 0.11, 0.33, grey)
-	return _end(st)
+## Roughly a stride's length in metres, to keep the legs in time with the ground going by.
+func _stride(id: String) -> float:
+	return {"fox": 0.6, "jackal": 0.8, "wolf": 1.0, "deer": 1.1, "elk": 1.5, "bison": 1.6}.get(id, 1.0)

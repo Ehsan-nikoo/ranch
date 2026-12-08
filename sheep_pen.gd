@@ -65,7 +65,8 @@ func _ready() -> void:
 			_box(Vector3(0.5, 0.7, 0.5), Vector3(HX + 1.0 + (k - 1) * 0.55, 0.35, 1.0), _plain(Color(0.9, 0.86, 0.76), 1.0))
 	MeshMerge.boxes(self)
 	_flock = Critters.new()
-	_flock.mesh = Critters.sheep()
+	_flock.beast = "sheep"
+	_flock.legs = 0.28
 	_flock.count = flock()
 	_flock.area = Critters.scaled(Rect2(-HX + 0.8, -HZ + 2.6, HX * 2 - 1.6, HZ * 2 - 3.2), scale)
 	_flock.walk = 0.35

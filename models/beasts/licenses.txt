@@ -1,0 +1,71 @@
+Model Information:
+* title:	Low Poly Chicken
+* source:	https://sketchfab.com/3d-models/low-poly-chicken-29e61a713bd3413c8fc74c8453a1ada1
+* author:	Tiberiu Uncu (https://sketchfab.com/pangolinbc)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Low Poly Chicken" (https://sketchfab.com/3d-models/low-poly-chicken-29e61a713bd3413c8fc74c8453a1ada1) by Tiberiu Uncu (https://sketchfab.com/pangolinbc) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)Model Information:
+* title:	Handpainted Rooster
+* source:	https://sketchfab.com/3d-models/handpainted-rooster-02ffc550ed644f849d47d02d4b13a960
+* author:	Rukh3D (https://sketchfab.com/rukh3d)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Handpainted Rooster" (https://sketchfab.com/3d-models/handpainted-rooster-02ffc550ed644f849d47d02d4b13a960) by Rukh3D (https://sketchfab.com/rukh3d) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)Model Information:
+* title:	Sheep
+* source:	https://sketchfab.com/3d-models/sheep-08b05ae799d947f1a68c49b2d661eb53
+* author:	kenchoo (https://sketchfab.com/kenchoo)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Sheep" (https://sketchfab.com/3d-models/sheep-08b05ae799d947f1a68c49b2d661eb53) by kenchoo (https://sketchfab.com/kenchoo) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)Model Information:
+* title:	Deer Idle
+* source:	https://sketchfab.com/3d-models/deer-idle-c80f3de2e24542e1a8e578f832c6211c
+* author:	kenchoo (https://sketchfab.com/kenchoo)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Deer Idle" (https://sketchfab.com/3d-models/deer-idle-c80f3de2e24542e1a8e578f832c6211c) by kenchoo (https://sketchfab.com/kenchoo) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)Model Information:
+* title:	Rabbit (Demo Free Download)
+* source:	https://sketchfab.com/3d-models/rabbit-demo-free-download-54507527ccec44ca9620d4b82da73265
+* author:	WildMesh 3D (https://sketchfab.com/WildMesh_3D)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Rabbit (Demo Free Download)" (https://sketchfab.com/3d-models/rabbit-demo-free-download-54507527ccec44ca9620d4b82da73265) by WildMesh 3D (https://sketchfab.com/WildMesh_3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)Model Information:
+* title:	Wolf (Demo Free Download)
+* source:	https://sketchfab.com/3d-models/wolf-demo-free-download-9c3b7bd670484193a744e0d23002d9e1
+* author:	WildMesh 3D (https://sketchfab.com/WildMesh_3D)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Wolf (Demo Free Download)" (https://sketchfab.com/3d-models/wolf-demo-free-download-9c3b7bd670484193a744e0d23002d9e1) by WildMesh 3D (https://sketchfab.com/WildMesh_3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)Model Information:
+* title:	my animated eagle
+* source:	https://sketchfab.com/3d-models/my-animated-eagle-40dd320d0e2342ae9ae9343d4f90c09b
+* author:	dinomaster (https://sketchfab.com/dinomaster)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "my animated eagle" (https://sketchfab.com/3d-models/my-animated-eagle-40dd320d0e2342ae9ae9343d4f90c09b) by dinomaster (https://sketchfab.com/dinomaster) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)Fox, bison, caribou: https://github.com/civ-clone/models-realistic-cc0 (CC0 1.0)
